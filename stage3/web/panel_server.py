@@ -432,6 +432,7 @@ async function man(d){ if(!manOn && d!=='stop') return; await post({action:'manu
    ====================================================================== */
 const PAL={5:[70,170,100],13:[230,100,90],2:[90,120,210],9:[220,190,80],1:[150,150,160],6:[190,130,210],4:[90,205,205],3:[120,200,120],7:[200,160,120]};
 // (PAL — исходная палитра для справки; актуальные цвета/текстуры задаёт MAP_STYLE)
+const MAP_FLIP_Y=true;   // отразить карту сверху вниз (зеркало по вертикали)
 /* Сменный слой текстур: меняйте цвета/виды здесь, не трогая рендер. */
 const MAP_STYLE={
   layerScale: 8,                 // px на клетку в статическом offscreen-слое
@@ -522,12 +523,14 @@ let pointers=new Map(), dragState=null, pinch=null;
 
 function cloneView(v){return {cx:v.cx,cy:v.cy,scale:v.scale,rot:v.rot};}
 function mapToScreen(v,x,y){
-  const dx=x-v.cx, dy=y-v.cy, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  const dx=x-v.cx; let dy=y-v.cy; const c=Math.cos(v.rot), s=Math.sin(v.rot);
+  if(MAP_FLIP_Y) dy=-dy;
   return [cw/2 + (dx*c - dy*s)*v.scale, ch/2 - (dx*s + dy*c)*v.scale];
 }
 function screenToMap(v,sx,sy){
   const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
-  return [v.cx + rx*c + ry*s, v.cy - rx*s + ry*c];
+  const x=v.cx + rx*c + ry*s, y=v.cy - rx*s + ry*c;
+  return [x, MAP_FLIP_Y ? 2*v.cy - y : y];
 }
 function toScreen(x,y){return mapToScreen(view,x,y);}
 function toMap(sx,sy){return screenToMap(view,sx,sy);}
@@ -549,14 +552,18 @@ function zoomViewAt(v,sx,sy,factor){
   const [mx,my]=screenToMap(v,sx,sy);
   v.scale=Math.max(fitScale*0.55,Math.min(fitScale*12,v.scale*factor));
   const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
-  v.cx=mx - (rx*c + ry*s);
-  v.cy=my - (-rx*s + ry*c);
+  const ddx=rx*c + ry*s;
+  const ddy=MAP_FLIP_Y ? -(-rx*s + ry*c) : (-rx*s + ry*c);
+  v.cx=mx - ddx;
+  v.cy=my - ddy;
   clampView(v);
 }
 function panViewByScreen(v,dxPx,dyPx){
   const u=dxPx/v.scale, w=-dyPx/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
-  v.cx -= (u*c + w*s);
-  v.cy -= (-u*s + w*c);
+  const dwx=u*c + w*s;
+  const dwy=MAP_FLIP_Y ? -(-u*s + w*c) : (-u*s + w*c);
+  v.cx -= dwx;
+  v.cy -= dwy;
   clampView(v);
 }
 function rotateViewAroundPivot(v,dAngle,pivot){
@@ -566,7 +573,7 @@ function rotateViewAroundPivot(v,dAngle,pivot){
   const c=Math.cos(v.rot), s=Math.sin(v.rot);
   const vx=rx*c - ry*s, vy=rx*s + ry*c;
   const pdx=pivot[0], pdy=mapData.h - pivot[1];
-  const cdx=pdx - vx, cdy=pdy - vy;
+  const cdx=pdx - vx, cdy=pdy + (MAP_FLIP_Y ? vy : -vy);
   v.cx=cdx; v.cy=mapData.h - cdy;
   v.rot=Math.atan2(Math.sin(v.rot),Math.cos(v.rot));
   clampView(v);
@@ -688,7 +695,7 @@ function drawScene(){
     ctx.save();
     ctx.translate(cw/2,ch/2);
     ctx.rotate(-view.rot);
-    ctx.scale(view.scale,view.scale);
+    ctx.scale(view.scale, MAP_FLIP_Y ? -view.scale : view.scale);
     ctx.translate(-view.cx,-(mapData.h-view.cy));
     ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
     ctx.drawImage(staticLayer,0,0,mapData.w,mapData.h);
@@ -720,8 +727,9 @@ function drawScene(){
     const q=P(mapData.robot.x,mapData.robot.y);
     ctx.beginPath(); ctx.arc(q[0],q[1],7,0,Math.PI*2); ctx.fillStyle='#2f6bff'; ctx.fill();
     ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
-    const a=(mapData.robot.a||0)*Math.PI/180, c=Math.cos(view.rot), s=Math.sin(view.rot);
-    const fx=Math.cos(a)*c - Math.sin(a)*s, fy=-(Math.cos(a)*s + Math.sin(a)*c);
+    const a=(mapData.robot.a||0)*Math.PI/180;
+    const hp=P(mapData.robot.x+Math.cos(a),mapData.robot.y+Math.sin(a));
+    let fx=hp[0]-q[0], fy=hp[1]-q[1]; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;
     ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(q[0]+fx*13,q[1]+fy*13); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
   }
   // indicator of rotation pivot while rotating
