@@ -300,7 +300,10 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  header h1{font-size:18px;margin:0} .dot{width:10px;height:10px;border-radius:50%;background:var(--err);display:inline-block}
  .dot.on{background:var(--ok)} .grid{display:grid;grid-template-columns:300px 1fr 300px;gap:14px;padding:14px;height:calc(100vh - 52px)}
  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto}
- .map{display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center}
+ .panel.map{position:relative;padding:0!important;overflow:hidden;background:#11141a;min-height:0}
+ #mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+ #mapCanvas.dragging{cursor:grabbing}
+ #mapCanvas.drawing{cursor:crosshair}
  h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
  .btn{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
  .btn.sec{background:#2a2f3a} .btn.warn{background:var(--warn);color:#1a1a1a} .btn.err{background:var(--err)}
@@ -315,6 +318,12 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .pad .btn{margin:0;font-size:20px;background:#2a2f3a}
  #log{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);white-space:pre-wrap;margin-top:8px}
  .tag{font-size:11px;color:var(--warn)}
+ .map-toolbar{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:3;pointer-events:none}
+ .mbtn{pointer-events:auto;background:rgba(24,27,34,.9);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;backdrop-filter:blur(4px);white-space:nowrap}
+ .mbtn:hover{border-color:#3b4252;background:rgba(34,39,50,.96)}
+ .mbtn:active{transform:translateY(1px)}
+ .map-hint{position:absolute;left:14px;right:14px;top:52%;text-align:center;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
+ .map-status{position:absolute;left:12px;right:12px;bottom:9px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
 <header>
  <h1>Пульт пылесоса</h1>
@@ -339,12 +348,20 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <button class="btn" id="roomBtn" onclick="roomClean()" disabled style="margin-top:6px">🧹 Убрать выбранные</button>
    <div class="sub" style="font-size:11px;margin-top:4px">можно кликать комнату прямо на карте</div>
  </div>
- <!-- CENTER: map -->
- <div class="panel map" style="padding:10px;position:relative">
-   <canvas id="mapCanvas" style="width:100%;height:100%;display:block"></canvas>
-   <div id="mapHint" class="sub" style="position:absolute;top:12px;left:14px">Карта: ждём данные… (стримится во время уборки)</div>
+ <!-- CENTER: interactive map -->
+ <div class="panel map" id="mapPanel">
+   <canvas id="mapCanvas" tabindex="0"></canvas>
+   <div class="map-toolbar">
+     <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
+     <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот 0°">⬆ Вид сверху</button>
+     <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
+     <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
+     <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
+   </div>
+   <div id="mapHint" class="map-hint sub">Карта: ждём данные… (стримится во время уборки)</div>
+   <div id="mapStatus" class="map-status"></div>
  </div>
- <!-- RIGHT: modes + manual (Phase 2) -->
+ <!-- RIGHT: modes + manual -->
  <div class="panel">
    <h2>Всасывание <span class="tag">подбор</span></h2>
    <div class="seg" id="fan">
@@ -406,50 +423,316 @@ async function manToggle(){
   log('manual '+(manOn?'enter (5)':'exit (6)'));
 }
 async function man(d){ if(!manOn && d!=='stop') return; await post({action:'manual',dir:d}); log('manual '+d); }
-// ---- map rendering ----
+
+/* ======================================================================
+   КАРТА: интерактивный 2D-вьюпорт + текстуры + оверлей
+   Централизованный пересчёт экран <-> координаты карты (клетки, Y вверх):
+     mapToScreen(view,x,y), screenToMap(view,sx,sy), toScreen(x,y), toMap(sx,sy)
+   view = {cx, cy, scale (px/клетка), rot (рад, + = против часовой)}
+   ====================================================================== */
 const PAL={5:[70,170,100],13:[230,100,90],2:[90,120,210],9:[220,190,80],1:[150,150,160],6:[190,130,210],4:[90,205,205],3:[120,200,120],7:[200,160,120]};
+// (PAL — исходная палитра для справки; актуальные цвета/текстуры задаёт MAP_STYLE)
+/* Сменный слой текстур: меняйте цвета/виды здесь, не трогая рендер. */
+const MAP_STYLE={
+  layerScale: 8,                 // px на клетку в статическом offscreen-слое
+  roomStyles: {                  // области пола (значение клетки != 0 и не стена)
+    5:  {name:'Комната 1', color:'#2e8a62', texture:'wood'},
+    13: {name:'Комната 2', color:'#b4534b', texture:'tile'},
+    9:  {name:'Комната 3', color:'#b8922a', texture:'carpet'},
+    3:  {name:'Комната 4', color:'#3d8f5a', texture:'wood'}
+  },
+  wall: {name:'Стены', color:'#3f63b8', texture:'brick'},
+  // виды текстур: wood | tile | carpet | brick | flat (или null)
+  textures: {
+    wood:   {tilePx:64, plankRows:4, plankCols:1, seam:'rgba(0,0,0,.30)', grain:.12},
+    tile:   {tilePx:64, grid:2, grout:'rgba(0,0,0,.28)', shine:.12},
+    carpet: {tilePx:48, dots:260, noise:.16},
+    brick:  {tilePx:64, rows:4, cols:2, mortar:'rgba(190,210,255,.30)', shade:.14},
+    flat:   null
+  }
+};
+function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function shadeHex(hex,amt){const [r,g,b]=hexToRgb(hex);const f=v=>Math.max(0,Math.min(255,Math.round(amt>=0?v+(255-v)*amt:v*(1+amt))));const t=x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0');return '#'+t(f(r))+t(f(g))+t(f(b));}
+function makeRnd(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
+const tileCache=new Map();
+function makeTextureTile(kind,colorHex,key){
+  const cfg=MAP_STYLE.textures[kind]; if(!cfg) return null;
+  const ck=kind+'|'+colorHex; if(tileCache.has(ck)) return tileCache.get(ck);
+  const size=cfg.tilePx||64;
+  const cv=document.createElement('canvas'); cv.width=size; cv.height=size;
+  const g=cv.getContext('2d'); const rnd=makeRnd(((key|0)*2654435761 + size*97)>>>0 || 1);
+  g.fillStyle=colorHex; g.fillRect(0,0,size,size);
+  if(kind==='wood'){
+    const rows=cfg.plankRows||4, cols=cfg.plankCols||1, rh=size/rows, cw=size/cols;
+    for(let r=0;r<rows;r++){
+      const off=(r%2)*cw/2;
+      for(let c=-1;c<=cols;c++){
+        const x=c*cw+off, y=r*rh;
+        g.fillStyle=shadeHex(colorHex,(rnd()-.5)*cfg.grain*2);
+        g.fillRect(x,y,cw,rh);
+        g.strokeStyle='rgba(0,0,0,.10)'; g.lineWidth=1;
+        for(let k=0;k<2;k++){const yy=y+2+rnd()*(rh-4);g.beginPath();g.moveTo(x+2,yy);g.lineTo(x+cw-2,yy+(rnd()-.5)*2);g.stroke();}
+        g.fillStyle=cfg.seam; g.fillRect(x,y,cw,1); g.fillRect(x,y,1,rh);
+      }
+    }
+  } else if(kind==='tile'){
+    const n=cfg.grid||2, ts=size/n;
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      g.fillStyle=shadeHex(colorHex,((x+y)%2?.07:-.05)+(rnd()-.5)*.04);
+      g.fillRect(x*ts,y*ts,ts,ts);
+      g.strokeStyle='rgba(255,255,255,'+cfg.shine+')'; g.lineWidth=1;
+      g.beginPath();g.moveTo(x*ts+2,y*ts+ts-2);g.lineTo(x*ts+ts-2,y*ts+2);g.stroke();
+    }
+    g.strokeStyle=cfg.grout; g.lineWidth=2;
+    for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*ts,0);g.lineTo(i*ts,size);g.stroke();g.beginPath();g.moveTo(0,i*ts);g.lineTo(size,i*ts);g.stroke();}
+  } else if(kind==='carpet'){
+    const dots=cfg.dots||200;
+    for(let i=0;i<dots;i++){
+      g.fillStyle=shadeHex(colorHex,(rnd()-.5)*cfg.noise*2);
+      g.fillRect(rnd()*size,rnd()*size,1.5,1.5);
+    }
+  } else if(kind==='brick'){
+    const rows=cfg.rows||4, cols=cfg.cols||2, bh=size/rows, bw=size/cols;
+    for(let r=0;r<rows;r++){
+      const off=(r%2)*bw/2;
+      for(let c=-1;c<=cols;c++){
+        g.fillStyle=shadeHex(colorHex,(rnd()-.5)*cfg.shade*2);
+        g.fillRect(c*bw+off+1,r*bh+1,bw-2,bh-2);
+      }
+    }
+    g.strokeStyle=cfg.mortar; g.lineWidth=2;
+    for(let r=0;r<=rows;r++){g.beginPath();g.moveTo(0,r*bh);g.lineTo(size,r*bh);g.stroke();}
+    for(let r=0;r<rows;r++){const off=(r%2)*bw/2;for(let c=0;c<=cols;c++){g.beginPath();g.moveTo(c*bw+off,r*bh);g.lineTo(c*bw+off,(r+1)*bh);g.stroke();}}
+  }
+  tileCache.set(ck,cv); return cv;
+}
+
+// ---- view state ----
+const cvEl=$('mapCanvas');
+let cw=1, ch=1;
+let view={cx:0,cy:0,scale:1,rot:0};
+let fitScale=1, viewReady=false, anim=null, rafId=0;
+let mapData=null, staticLayer=null;
+let selRooms=new Set();
+let robotTrail=[];
+let pivotMode='center';       // 'center' | 'robot'
+let drawMode=null, dragStart=null, dragNow=null;
+let pendZones=[], pendWalls=[], editHist=[];
+let pointers=new Map(), dragState=null, pinch=null;
+
+function cloneView(v){return {cx:v.cx,cy:v.cy,scale:v.scale,rot:v.rot};}
+function mapToScreen(v,x,y){
+  const dx=x-v.cx, dy=y-v.cy, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  return [cw/2 + (dx*c - dy*s)*v.scale, ch/2 - (dx*s + dy*c)*v.scale];
+}
+function screenToMap(v,sx,sy){
+  const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  return [v.cx + rx*c + ry*s, v.cy - rx*s + ry*c];
+}
+function toScreen(x,y){return mapToScreen(view,x,y);}
+function toMap(sx,sy){return screenToMap(view,sx,sy);}
+function computeFitScale(){
+  if(!mapData) return 1;
+  const availW=Math.max(40,cw-48), availH=Math.max(40,ch-88);
+  return Math.min(availW/mapData.w, availH/mapData.h);
+}
+function clampView(v){
+  const minS=fitScale*0.55, maxS=fitScale*12;
+  v.scale=Math.max(minS,Math.min(maxS,v.scale));
+  v.cx=Math.max(0,Math.min(mapData?mapData.w:0,v.cx));
+  v.cy=Math.max(0,Math.min(mapData?mapData.h:0,v.cy));
+  v.rot=Math.atan2(Math.sin(v.rot),Math.cos(v.rot));
+}
+function fitTarget(){return {cx:mapData.w/2, cy:mapData.h/2, scale:fitScale, rot:0};}
+function zoomViewAt(v,sx,sy,factor){
+  if(!mapData) return;
+  const [mx,my]=screenToMap(v,sx,sy);
+  v.scale=Math.max(fitScale*0.55,Math.min(fitScale*12,v.scale*factor));
+  const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  v.cx=mx - (rx*c + ry*s);
+  v.cy=my - (-rx*s + ry*c);
+  clampView(v);
+}
+function panViewByScreen(v,dxPx,dyPx){
+  const u=dxPx/v.scale, w=-dyPx/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  v.cx -= (u*c + w*s);
+  v.cy -= (-u*s + w*c);
+  clampView(v);
+}
+function rotateViewAroundPivot(v,dAngle,pivot){
+  const ps=mapToScreen(v,pivot[0],pivot[1]);
+  v.rot+=dAngle;
+  const rx=(ps[0]-cw/2)/v.scale, ry=(ps[1]-ch/2)/v.scale;
+  const c=Math.cos(v.rot), s=Math.sin(v.rot);
+  const vx=rx*c - ry*s, vy=rx*s + ry*c;
+  const pdx=pivot[0], pdy=mapData.h - pivot[1];
+  const cdx=pdx - vx, cdy=pdy - vy;
+  v.cx=cdx; v.cy=mapData.h - cdy;
+  v.rot=Math.atan2(Math.sin(v.rot),Math.cos(v.rot));
+  clampView(v);
+}
+function pivotWorld(){
+  if(pivotMode==='robot' && mapData && mapData.robot) return [mapData.robot.x,mapData.robot.y];
+  return [mapData?mapData.w/2:0, mapData?mapData.h/2:0];
+}
+
+// ---- animation + draw scheduling ----
+function animateTo(target,dur){
+  if(!mapData) return;
+  const from=cloneView(view);
+  // кратчайший путь по углу
+  let dr=target.rot-from.rot; dr=Math.atan2(Math.sin(dr),Math.cos(dr));
+  target.rot=from.rot+dr;
+  anim={t0:performance.now(),dur:dur||220,from,to:target};
+  requestDraw();
+}
+function requestDraw(){ if(!rafId) rafId=requestAnimationFrame(tick); }
+function tick(now){
+  rafId=0;
+  if(anim){
+    const k=Math.min(1,(now-anim.t0)/anim.dur);
+    const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    const f=anim.from,t=anim.to;
+    view.cx=f.cx+(t.cx-f.cx)*e; view.cy=f.cy+(t.cy-f.cy)*e;
+    view.scale=f.scale+(t.scale-f.scale)*e; view.rot=f.rot+(t.rot-f.rot)*e;
+    if(k>=1){ view={...t}; view.rot=Math.atan2(Math.sin(view.rot),Math.cos(view.rot)); clampView(view); anim=null; }
+    updateMapStatus();
+    drawScene();
+    if(anim) requestDraw();
+    return;
+  }
+  drawScene();
+}
+
+// ---- static map layer (textures; rebuild only when grid/selection changes) ----
+function buildStaticLayer(){
+  if(!mapData) return;
+  const w=mapData.w,h=mapData.h,g=mapData.grid,LS=MAP_STYLE.layerScale;
+  if(!staticLayer) staticLayer=document.createElement('canvas');
+  if(staticLayer.width!==w*LS||staticLayer.height!==h*LS){staticLayer.width=w*LS;staticLayer.height=h*LS;}
+  const lc=staticLayer.getContext('2d');
+  lc.setTransform(1,0,0,1,0,0); lc.clearRect(0,0,staticLayer.width,staticLayer.height);
+  const styles=new Map();
+  function styleFor(v){
+    if(styles.has(v)) return styles.get(v);
+    const rs=MAP_STYLE.roomStyles[v];
+    let kind,color;
+    if(rs){ kind=rs.texture||'flat'; color=selRooms.has(v)?shadeHex(rs.color,0.30):rs.color; }
+    else  { kind=MAP_STYLE.wall.texture||'flat'; color=MAP_STYLE.wall.color; }
+    const st={kind,color,pattern:null};
+    if(kind!=='flat'){
+      const tile=makeTextureTile(kind,color,v);
+      if(tile) st.pattern=lc.createPattern(tile,'repeat');
+    }
+    if(!st.pattern) st.pattern=color;
+    styles.set(v,st); return st;
+  }
+  for(let gy=0;gy<h;gy++){
+    const py=(h-1-gy)*LS, row=gy*w; let x=0;
+    while(x<w){
+      const v=g[row+x];
+      if(v===0){x++;continue;}
+      let x2=x+1; while(x2<w && g[row+x2]===v) x2++;
+      lc.fillStyle=styleFor(v).pattern;
+      lc.fillRect(x*LS,py,(x2-x)*LS,LS);
+      x=x2;
+    }
+  }
+}
+
 function b64bytes(s){const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
-let lastMap=null, curGrid=null, MT=null;         // MT = {ox,oy,sc,w,h} screen transform
-const selRooms=new Set();                        // selected room ids
-let drawMode=null, dragStart=null, dragNow=null; // zone/wall drawing
-let pendZones=[], pendWalls=[], editHist=[];     // pending forbidden edits (cell coords)
 
 function renderMap(m){
-  lastMap=m; const hint=$('mapHint'); if(hint) hint.style.display='none';
-  const w=m.w,h=m.h, grid=b64bytes(m.grid); curGrid=grid;
-  const off=document.createElement('canvas'); off.width=w; off.height=h;
-  const octx=off.getContext('2d'); const img=octx.createImageData(w,h); const d=img.data;
-  for(let gy=0;gy<h;gy++){for(let gx=0;gx<w;gx++){
-    const v=grid[gy*w+gx]; const py=(h-1-gy); const o=(py*w+gx)*4;
-    if(v===0){d[o+3]=0;} else {let c=PAL[v]||[120,120,130];
-      if(selRooms.has(v)){c=[Math.min(255,c[0]+70),Math.min(255,c[1]+70),Math.min(255,c[2]+70)];}
-      d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;}
-  }}
-  octx.putImageData(img,0,0);
-  const cv=$('mapCanvas'); const dpr=window.devicePixelRatio||1;
-  const cw=cv.clientWidth, ch=cv.clientHeight; cv.width=cw*dpr; cv.height=ch*dpr;
-  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cw,ch);
-  const sc=Math.min(cw/w,ch/h); const dw=w*sc, dh=h*sc; const ox=(cw-dw)/2, oy=(ch-dh)/2;
-  MT={ox,oy,sc,w,h};
-  ctx.imageSmoothingEnabled=false; ctx.drawImage(off,ox,oy,dw,dh);
-  const P=(x,y)=>[ox+x*sc, oy+(h-1-y)*sc];
-  const poly=(pts,fill,stroke,dash)=>{ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>{const[sx,sy]=P(p[0],p[1]);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);};
-  const line=(l,stroke,dash)=>{ctx.setLineDash(dash||[]);const a=P(l[0],l[1]),b=P(l[2],l[3]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);};
-  if(m.forbidden) for(const pg of m.forbidden) poly(pg,'rgba(229,72,77,.25)','#e5484d');
-  if(m.walls) for(const l of m.walls) line(l,'#e0a21a');
-  // pending (not yet applied) edits in cyan/dashed
+  if(!m || !m.grid || !m.w || !m.h) return;
+  const grid=b64bytes(m.grid);
+  const prevW=mapData&&mapData.w, prevH=mapData&&mapData.h;
+  let gridChanged=!mapData || !mapData.grid || mapData.grid.length!==grid.length;
+  if(!gridChanged){ for(let i=0;i<grid.length;i++){ if(grid[i]!==mapData.grid[i]){gridChanged=true;break;} } }
+  mapData={
+    w:m.w,h:m.h,res:m.res||5,grid,
+    rooms:m.rooms||[], forbidden:m.forbidden||[], walls:m.walls||[],
+    charger:m.charger||null, robot:m.robot||null
+  };
+  if(prevW!==m.w || prevH!==m.h){
+    fitScale=computeFitScale();
+    if(viewReady && mapData) animateTo(fitTarget(),220);
+  }
+  if(gridChanged) buildStaticLayer();
+  if(m.robot){
+    const r=[m.robot.x,m.robot.y];
+    if(!robotTrail.length || Math.hypot(r[0]-robotTrail[robotTrail.length-1][0], r[1]-robotTrail[robotTrail.length-1][1])>0.6){
+      robotTrail.push(r); if(robotTrail.length>4000) robotTrail.splice(0,robotTrail.length-4000);
+    }
+  }
+  renderRooms(mapData.rooms);
+  if(!viewReady){
+    cw=Math.max(1,cvEl.clientWidth); ch=Math.max(1,cvEl.clientHeight);
+    fitScale=computeFitScale();
+    view=fitTarget(); viewReady=true;
+  }
+  const hint=$('mapHint'); if(hint) hint.style.display='none';
+  updateMapStatus();
+  requestDraw();
+}
+
+// ---- overlay drawing (each frame is cheap: cached layer transform + vector overlay) ----
+function drawScene(){
+  const dpr=window.devicePixelRatio||1;
+  const W=Math.max(1,Math.round(cw*dpr)), H=Math.max(1,Math.round(ch*dpr));
+  if(cvEl.width!==W||cvEl.height!==H){cvEl.width=W;cvEl.height=H;}
+  const ctx=cvEl.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#11141a'; ctx.fillRect(0,0,cw,ch);
+  if(!mapData) return;
+  if(staticLayer){
+    ctx.save();
+    ctx.translate(cw/2,ch/2);
+    ctx.rotate(-view.rot);
+    ctx.scale(view.scale,view.scale);
+    ctx.translate(-view.cx,-(mapData.h-view.cy));
+    ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+    ctx.drawImage(staticLayer,0,0,mapData.w,mapData.h);
+    ctx.restore();
+  }
+  const P=(x,y)=>toScreen(x,y);
+  const poly=(pts,fill,stroke,dash)=>{ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);};
+  const line=(l,stroke,dash,width)=>{ctx.setLineDash(dash||[]);const a=P(l[0],l[1]),b=P(l[2],l[3]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=stroke;ctx.lineWidth=width||3;ctx.stroke();ctx.setLineDash([]);};
+  // trail (client-side accumulation of incoming robot positions)
+  if(robotTrail.length>1){
+    ctx.beginPath();
+    robotTrail.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});
+    ctx.strokeStyle='rgba(110,190,255,.55)'; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.setLineDash([]); ctx.stroke();
+  }
+  if(mapData.forbidden) for(const pg of mapData.forbidden) poly(pg,'rgba(229,72,77,.25)','#e5484d');
+  if(mapData.walls) for(const l of mapData.walls) line(l,'#e0a21a');
   for(const pg of pendZones) poly(pg,'rgba(90,205,205,.25)','#4ad',[6,4]);
   for(const l of pendWalls) line(l,'#4ad',[6,4]);
-  // live drag preview
-  if(dragStart&&dragNow){ if(drawMode==='zone'){poly(rectPts(dragStart,dragNow),'rgba(90,205,205,.18)','#4ad',[4,3]);}
-    else if(drawMode==='wall'){line([dragStart[0],dragStart[1],dragNow[0],dragNow[1]],'#4ad',[4,3]);} }
-  if(m.charger){const[cx,cy]=P(m.charger.x,m.charger.y);ctx.fillStyle='#2fbf71';ctx.fillRect(cx-5,cy-5,10,10);ctx.strokeStyle='#fff';ctx.strokeRect(cx-5,cy-5,10,10);}
-  if(m.robot){const[rx,ry]=P(m.robot.x,m.robot.y);ctx.beginPath();ctx.arc(rx,ry,7,0,7);ctx.fillStyle='#2f6bff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
-    const ang=(m.robot.a||0)*Math.PI/180;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx+12*Math.cos(-ang),ry+12*Math.sin(-ang));ctx.strokeStyle='#fff';ctx.stroke();}
-  renderRooms(m.rooms);
+  if(dragStart&&dragNow){
+    if(drawMode==='zone') poly(rectPts(dragStart,dragNow),'rgba(90,205,205,.18)','#4ad',[4,3]);
+    else if(drawMode==='wall') line([dragStart[0],dragStart[1],dragNow[0],dragNow[1]],'#4ad',[4,3]);
+  }
+  if(mapData.charger){
+    const q=P(mapData.charger.x,mapData.charger.y);
+    ctx.fillStyle='#2fbf71'; ctx.fillRect(q[0]-5,q[1]-5,10,10);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.strokeRect(q[0]-5,q[1]-5,10,10);
+  }
+  if(mapData.robot){
+    const q=P(mapData.robot.x,mapData.robot.y);
+    ctx.beginPath(); ctx.arc(q[0],q[1],7,0,Math.PI*2); ctx.fillStyle='#2f6bff'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
+    const a=(mapData.robot.a||0)*Math.PI/180, c=Math.cos(view.rot), s=Math.sin(view.rot);
+    const fx=Math.cos(a)*c - Math.sin(a)*s, fy=-(Math.cos(a)*s + Math.sin(a)*c);
+    ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(q[0]+fx*13,q[1]+fy*13); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+  }
+  // indicator of rotation pivot while rotating
+  if(dragState && dragState.mode==='rotate'){
+    const pv=pivotWorld(), q=P(pv[0],pv[1]);
+    ctx.beginPath(); ctx.arc(q[0],q[1],5,0,Math.PI*2); ctx.strokeStyle='#e0a21a'; ctx.lineWidth=2; ctx.stroke();
+  }
 }
 function rectPts(a,b){return [[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]];}
-// ---- rooms ----
+
+// ---- rooms UI ----
 function renderRooms(rooms){
   const el=$('rooms'); if(!rooms||!rooms.length){el.textContent='нет комнат в карте';return;}
   el.innerHTML=''; rooms.forEach(r=>{
@@ -459,66 +742,199 @@ function renderRooms(rooms){
   });
   $('roomBtn').disabled = selRooms.size===0;
 }
-function toggleRoom(id){ if(selRooms.has(id))selRooms.delete(id); else selRooms.add(id); if(lastMap)renderMap(lastMap); }
+function toggleRoom(id){
+  if(selRooms.has(id)) selRooms.delete(id); else selRooms.add(id);
+  buildStaticLayer(); renderRooms(mapData?mapData.rooms:[]); requestDraw();
+}
 async function roomClean(){
   const ids=[...selRooms]; if(!ids.length)return;
   log('room_clean '+ids.join(','));
   const j=await post({action:'room_clean',rooms:ids});
   log((j.ok?'ok ':'ERR ')+JSON.stringify(j.sent||j.error));
 }
-// ---- screen <-> cell ----
-function evCell(e){ if(!MT)return null; const r=$('mapCanvas').getBoundingClientRect();
-  const sx=e.clientX-r.left, sy=e.clientY-r.top;
-  const x=(sx-MT.ox)/MT.sc, y=MT.h-1-(sy-MT.oy)/MT.sc;
-  if(x<0||y<0||x>=MT.w||y>=MT.h)return null; return [x,y];
+function updateMapStatus(){
+  const el=$('mapStatus'); if(!el) return;
+  if(!mapData){el.textContent='';return;}
+  const zoom=Math.round(view.scale/fitScale*100);
+  const deg=Math.round(view.rot*180/Math.PI);
+  el.textContent='Масштаб '+zoom+'% · поворот '+deg+'° · ось: '+(pivotMode==='center'?'центр карты':'робот')+' · колесо/пинч — зум, тянуть — сдвиг, Shift+тянуть — поворот';
 }
-function sampleRoom(cell){ if(!curGrid||!MT)return 0; const gx=Math.floor(cell[0]), gy=Math.floor(cell[1]); return curGrid[gy*MT.w+gx]||0; }
-// ---- forbidden editing ----
+
+// ---- screen <-> map for mouse/pointer editing ----
+function evMapXY(e){const r=cvEl.getBoundingClientRect();return toMap(e.clientX-r.left,e.clientY-r.top);}
+function evCell(e){
+  if(!mapData) return null;
+  const [x,y]=evMapXY(e);
+  return [Math.max(0,Math.min(mapData.w,Math.round(x))),Math.max(0,Math.min(mapData.h,Math.round(y)))];
+}
+function sampleRoomAtScreen(sx,sy){
+  if(!mapData) return 0;
+  const [x,y]=toMap(sx,sy);
+  if(x<0||y<0||x>=mapData.w||y>=mapData.h) return 0;
+  const gx=Math.floor(x), gy=Math.floor(y);
+  return mapData.grid[gy*mapData.w+gx]||0;
+}
+// ---- forbidden zones editing ----
 function setDraw(mode,el){
-  drawMode = (drawMode===mode)?null:mode;
-  $('drawZone').classList.toggle('active', drawMode==='zone');
-  $('drawWall').classList.toggle('active', drawMode==='wall');
-  $('zoneHint').textContent = drawMode? ('рисуйте '+(drawMode==='zone'?'прямоугольник зоны':'линию стены')+' мышью на карте') : 'выберите «Зона» или «Стена» и нарисуйте на карте';
+  drawMode=(drawMode===mode)?null:mode;
+  $('drawZone').classList.toggle('active',drawMode==='zone');
+  $('drawWall').classList.toggle('active',drawMode==='wall');
+  cvEl.classList.toggle('drawing',!!drawMode);
+  $('zoneHint').textContent=drawMode?('рисуйте '+(drawMode==='zone'?'прямоугольник зоны':'линию стены')+' мышью на карте'):'выберите «Зона» или «Стена» и нарисуйте на карте';
 }
-function undoEdit(){ const last=editHist.pop(); if(!last){return;} if(last==='zone')pendZones.pop(); else pendWalls.pop(); if(lastMap)renderMap(lastMap); }
+function undoEdit(){const last=editHist.pop();if(!last){return;}if(last==='zone')pendZones.pop();else pendWalls.pop();requestDraw();}
 async function applyForbidden(){
-  // FULL replace: existing (from map) + pending
-  const walls=[...(lastMap&&lastMap.walls||[]), ...pendWalls];
-  const zones=[...(lastMap&&lastMap.forbidden||[]), ...pendZones];
+  const walls=[...(mapData&&mapData.walls||[]),...pendWalls];
+  const zones=[...(mapData&&mapData.forbidden||[]),...pendZones];
   log('forbidden_set walls='+walls.length+' zones='+zones.length);
   const j=await post({action:'forbidden_set',walls,zones});
-  if(j.ok){ pendZones=[];pendWalls=[];editHist=[]; log('ok '+JSON.stringify(j.sent)); } else log('ERR '+JSON.stringify(j.error));
+  if(j.ok){pendZones=[];pendWalls=[];editHist=[];log('ok '+JSON.stringify(j.sent));}else log('ERR '+JSON.stringify(j.error));
 }
 async function clearForbidden(){
   if(!confirm('Удалить ВСЕ запретные зоны и виртуальные стены с устройства?'))return;
   pendZones=[];pendWalls=[];editHist=[];
-  const j=await post({action:'forbidden_clear'}); log((j.ok?'ok cleared ':'ERR ')+JSON.stringify(j.sent||j.error));
+  const j=await post({action:'forbidden_clear'});log((j.ok?'ok cleared ':'ERR ')+JSON.stringify(j.sent||j.error));
 }
-// ---- canvas mouse ----
-const cvEl=$('mapCanvas');
-cvEl.addEventListener('mousedown',e=>{ const c=evCell(e); if(!c)return;
-  if(drawMode){ dragStart=c; dragNow=c; } });
-cvEl.addEventListener('mousemove',e=>{ if(!drawMode||!dragStart)return; const c=evCell(e); if(c){dragNow=c; if(lastMap)renderMap(lastMap);} });
-window.addEventListener('mouseup',e=>{
-  if(drawMode&&dragStart&&dragNow){
-    if(drawMode==='zone'){ const a=dragStart,b=dragNow; if(Math.abs(a[0]-b[0])>2&&Math.abs(a[1]-b[1])>2){ pendZones.push(rectPts(a,b)); editHist.push('zone'); } }
-    else if(drawMode==='wall'){ const a=dragStart,b=dragNow; if(Math.hypot(a[0]-b[0],a[1]-b[1])>2){ pendWalls.push([a[0],a[1],b[0],b[1]]); editHist.push('wall'); } }
-    dragStart=null;dragNow=null; if(lastMap)renderMap(lastMap);
-  } });
-cvEl.addEventListener('click',e=>{ if(drawMode)return; const c=evCell(e); if(!c)return; const id=sampleRoom(c); if(id>0){toggleRoom(id);} });
-window.addEventListener('resize',()=>{if(lastMap)renderMap(lastMap);});
+
+// ---- map controls ----
+$('fitBtn').onclick=()=>{if(!mapData)return;fitScale=computeFitScale();animateTo(fitTarget(),260);};
+$('topBtn').onclick=()=>{if(!mapData)return;const t=cloneView(view);t.rot=0;animateTo(t,220);};
+$('pivotBtn').onclick=()=>{pivotMode=(pivotMode==='center')?'robot':'center';$('pivotBtn').textContent=pivotMode==='center'?'⟳ Ось: центр':'⟳ Ось: робот';updateMapStatus();};
+$('rotL').onclick=()=>{if(!mapData)return;const t=cloneView(view);rotateViewAroundPivot(t,Math.PI/12,pivotWorld());animateTo(t,180);};
+$('rotR').onclick=()=>{if(!mapData)return;const t=cloneView(view);rotateViewAroundPivot(t,-Math.PI/12,pivotWorld());animateTo(t,180);};
+
+// ---- pointer interaction: pan / zoom / rotate / draw / room click ----
+function relXY(e){const r=cvEl.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+cvEl.addEventListener('contextmenu',e=>e.preventDefault());
+cvEl.addEventListener('wheel',e=>{
+  if(!mapData) return;
+  e.preventDefault();
+  const [sx,sy]=relXY(e);
+  let dy=e.deltaY; if(e.deltaMode===1) dy*=32; else if(e.deltaMode===2) dy*=ch;
+  const factor=Math.exp(-dy*0.0015);
+  const base=anim?cloneView(anim.to):cloneView(view);
+  zoomViewAt(base,sx,sy,factor);
+  animateTo(base,140);
+},{passive:false});
+
+cvEl.addEventListener('pointerdown',e=>{
+  if(!mapData) return;
+  const [sx,sy]=relXY(e);
+  pointers.set(e.pointerId,{x:sx,y:sy});
+  try{cvEl.setPointerCapture(e.pointerId);}catch(_){}
+  if(pointers.size===1){
+    anim=null;
+    const isDraw=(drawMode && e.button===0 && !e.shiftKey);
+    if(e.button===0 && e.shiftKey){
+      const pv=pivotWorld();
+      dragState={mode:'rotate',id:e.pointerId,pivotWorld:pv,lastX:sx};
+    } else if(isDraw){
+      const c=evCell(e);
+      if(c){dragStart=c;dragNow=c;dragState={mode:'draw',id:e.pointerId};}
+    } else if(e.button===0 || e.button===1 || e.button===2){
+      dragState={mode:'pan',id:e.pointerId,sx,sy,view:cloneView(view),moved:false};
+    }
+    cvEl.classList.toggle('dragging',!!(dragState&&dragState.mode==='pan'));
+  } else if(pointers.size===2){
+    dragState=null;dragStart=null;dragNow=null;cvEl.classList.remove('dragging');
+    const pts=[...pointers.values()];
+    const ids=[...pointers.keys()];
+    pinch={ids,dist0:Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),
+           mx0:(pts[0].x+pts[1].x)/2,my0:(pts[0].y+pts[1].y)/2,view:cloneView(view)};
+    requestDraw();
+  }
+});
+cvEl.addEventListener('pointermove',e=>{
+  if(!mapData) return;
+  const [sx,sy]=relXY(e);
+  if(pointers.has(e.pointerId)) pointers.set(e.pointerId,{x:sx,y:sy});
+  if(pinch && pinch.ids.includes(e.pointerId)){
+    const p0=pointers.get(pinch.ids[0]), p1=pointers.get(pinch.ids[1]);
+    if(p0&&p1){
+      const dist=Math.max(1,Math.hypot(p0.x-p1.x,p0.y-p1.y));
+      const mx=(p0.x+p1.x)/2, my=(p0.y+p1.y)/2;
+      const v=cloneView(pinch.view);
+      zoomViewAt(v,pinch.mx0,pinch.my0,dist/pinch.dist0);
+      panViewByScreen(v,mx-pinch.mx0,my-pinch.my0);
+      view=v; updateMapStatus(); requestDraw();
+    }
+    return;
+  }
+  if(!dragState || dragState.id!==e.pointerId) return;
+  if(dragState.mode==='pan'){
+    const v=cloneView(dragState.view);
+    const a=screenToMap(v,dragState.sx,dragState.sy), b=screenToMap(v,sx,sy);
+    v.cx -= (b[0]-a[0]); v.cy -= (b[1]-a[1]);
+    clampView(v); view=v;
+    if(Math.hypot(sx-dragState.sx,sy-dragState.sy)>3) dragState.moved=true;
+    updateMapStatus(); requestDraw();
+  } else if(dragState.mode==='rotate'){
+    // поворот по горизонтальному движению мыши (без скачков у точки пивота)
+    const d=(sx-dragState.lastX)*0.012; dragState.lastX=sx;
+    const pv=pivotWorld(); dragState.pivotWorld=pv;
+    if(d) rotateViewAroundPivot(view,d,pv);
+    updateMapStatus(); requestDraw();
+  } else if(dragState.mode==='draw'){
+    const c=evCell(e); if(c){dragNow=c;requestDraw();}
+  }
+});
+function endPointer(e,isCancel){
+  const had=pointers.has(e.pointerId);
+  if(pinch && pinch.ids.includes(e.pointerId)){
+    pointers.delete(e.pointerId);
+    if(pointers.size<2) pinch=null;
+    dragState=null; cvEl.classList.remove('dragging'); requestDraw(); return;
+  }
+  pointers.delete(e.pointerId);
+  if(!had) return;
+  if(dragState && dragState.id===e.pointerId){
+    const st=dragState; dragState=null; cvEl.classList.remove('dragging');
+    if(st.mode==='pan' && !st.moved && !isCancel && !drawMode){
+      const [sx,sy]=relXY(e);
+      const id=sampleRoomAtScreen(sx,sy);
+      if(id>0){toggleRoom(id);}
+    } else if(st.mode==='draw' && dragStart && dragNow && !isCancel){
+      if(drawMode==='zone'){
+        const a=dragStart,b=dragNow;
+        if(Math.abs(a[0]-b[0])>2 && Math.abs(a[1]-b[1])>2){pendZones.push(rectPts(a,b));editHist.push('zone');}
+      } else if(drawMode==='wall'){
+        const a=dragStart,b=dragNow;
+        if(Math.hypot(a[0]-b[0],a[1]-b[1])>2){pendWalls.push([a[0],a[1],b[0],b[1]]);editHist.push('wall');}
+      }
+    }
+    dragStart=null; dragNow=null; requestDraw();
+  }
+}
+cvEl.addEventListener('pointerup',e=>endPointer(e,false));
+cvEl.addEventListener('pointercancel',e=>endPointer(e,true));
+
+function resizeCanvas(){
+  cw=Math.max(1,cvEl.clientWidth); ch=Math.max(1,cvEl.clientHeight);
+  if(mapData){
+    fitScale=computeFitScale();
+    if(!viewReady){view=fitTarget();viewReady=true;}
+    else clampView(view);
+    updateMapStatus();
+  }
+  requestDraw();
+}
+if(window.ResizeObserver){ new ResizeObserver(resizeCanvas).observe($('mapPanel')); }
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+// ---- websocket ----
 let ws, closing=false;
 async function shutdownAll(){
   if(!confirm('Остановить сервер и закрыть панель?'))return;
   closing=true;
-  try{ await fetch('/shutdown',{method:'POST'}); }catch(e){}
+  try{await fetch('/shutdown',{method:'POST'});}catch(e){}
   if(ws){try{ws.close();}catch(e){}}
   document.body.innerHTML='<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:8px"><div style="font-size:20px;color:#e7e9ee">Сервер остановлен</div><div class="sub">Эту вкладку можно закрыть.</div></div>';
 }
 function connect(){
   ws=new WebSocket('ws://'+location.host+'/ws');
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state')applyState(m);else if(m.type==='map')renderMap(m);};
-  ws.onclose=()=>{ if(closing)return; $('dot').className='dot';$('conn').textContent='переподключение…';setTimeout(connect,1500);};
+  ws.onclose=()=>{if(closing)return;$('dot').className='dot';$('conn').textContent='переподключение…';setTimeout(connect,1500);};
 }
 connect();
 </script></body></html>"""
