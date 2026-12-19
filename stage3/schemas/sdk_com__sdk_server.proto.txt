@@ -1,0 +1,12 @@
+// file: sdk_com/sdk_server.proto
+package bvsdk;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message MqttMsgServerCmd {
+  optional bvsdk.MqttMsgHeader header = 1;
+  optional bvsdk.ServerCmd body = 2;
+}
+message ServerCmd {
+  optional string shell_cmd = 1;
+}

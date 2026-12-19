@@ -1,0 +1,203 @@
+// file: MsgToRobot.proto
+package bv_pb_to_robot;
+syntax = "proto3";
+import "Query.proto";
+import "VirtualWalls.proto";
+import "ForbiddenFences.proto";
+import "Polygon.proto";
+import "Line.proto";
+import "Point.proto";
+
+message RoomCleanMsg {
+  optional int32 CleanTimes = 1;
+  repeated int32 RoomCleanInfo = 2;
+}
+message StatusMsg {
+  optional bool ServerConnected = 1;
+  optional bool NetworkConfig = 2;
+  optional string InquireStatus = 3;
+}
+message UpdateMsg {
+  optional string DeviceType = 1;
+  repeated string Upgrade = 2;
+  repeated string UpgradeVersion = 3;
+  repeated string UpgradeFilePath = 4;
+  optional string UpgradeStatus = 5;
+}
+message SettingMsg {
+  optional int32 Volume = 1;
+  optional bool VoiceSwitch = 2;
+  optional string AuditionSound = 3;
+  optional string VoicePackPath = 4;
+  optional string SetVoicePack = 5;
+  optional bool ContinueCleaning = 6;
+  optional bool CarpetPressurization = 7;
+  optional bool NdisturbMode = 8;
+  optional int32 AutoMapping = 9;
+  optional bool ObjectDetection = 10;
+}
+message PlanningRectMsg {
+  optional int32 CleanTimes = 1;
+  repeated bv_pb.Polygon Zone = 2;
+}
+message SyncTimeMsg {
+  optional string Region = 1;
+  optional int32 Year = 2;
+  optional int32 Month = 3;
+  optional int32 MonthDay = 4;
+  optional int32 Hour = 5;
+  optional int32 Minute = 6;
+  optional int32 WeekDay = 7;
+}
+message LogMsg {
+}
+message DeviceInfoMsg {
+}
+message RoomSplitMsg {
+  optional int32 RoomID = 1;
+  optional bv_pb.Line SplitLine = 2;
+}
+message RoomMergeMsg {
+  optional int32 RoomID_A = 1;
+  optional int32 RoomID_B = 2;
+}
+message RoomName {
+  optional string name = 1;
+}
+message RoomConfig {
+  optional int32 Fan = 1;
+  optional int32 Water = 2;
+  optional int32 YMop = 3;
+  optional int32 SweeperCount = 4;
+  optional bool Active = 5;
+}
+message RoomAttrMsg {
+  optional int32 RoomId = 1;
+  optional bv_pb_to_robot.RoomName roomName = 2;
+  optional bv_pb_to_robot.RoomConfig roomConfig = 3;
+}
+message RoomAttrsMsg {
+  repeated bv_pb_to_robot.RoomAttrMsg RoomAttrs = 1;
+}
+message FactoryResultMsg {
+  enum FactoryResult {
+    Success = 0;
+    StaFail = 1;
+    SDKFail = 2;
+  }
+  optional bv_pb_to_robot.FactoryResultMsg.FactoryResult result = 1;
+}
+message ManualCtrlMsg {
+  enum ManualCtrlCmd {
+    MANUAL_STOP = 0;
+    MANUAL_FRONT = 1;
+    MANUAL_BACK = 2;
+    MANUAL_LEFT = 3;
+    MANUAL_RIGHT = 4;
+    MANUAL_ENTER = 16;
+    MANUAL_EXIT = 17;
+  }
+  optional bv_pb_to_robot.ManualCtrlMsg.ManualCtrlCmd cmd = 1;
+}
+message TankSpeedMsg {
+  optional int32 speed = 1;
+}
+message FanSpeedMsg {
+  optional int32 speed = 1;
+}
+message GeneralCtrlMsg {
+  enum CtrlType {
+    Idle = 0;
+    Standby = 1;
+    StartUp = 2;
+    Pause = 3;
+    Stop = 4;
+    BackCharging = 5;
+    Awaken = 6;
+    Hibernating = 7;
+    PileCharging = 8;
+    DirCharging = 9;
+    ChargeDone = 10;
+    CleanDone = 11;
+    Malfunction = 12;
+    DirectionControl = 13;
+    ManualCtrl = 14;
+    SmartClean = 15;
+    MopClean = 16;
+    EdgeClean = 17;
+    SpotClean = 18;
+    PlanningLocation = 19;
+    LocationAlarm = 20;
+    Relocation = 21;
+    ClearMap = 22;
+    Explore = 23;
+    Invalid = 24;
+    TankSpeed = 25;
+    FanSpeed = 26;
+    OTA = 27;
+    RoomCleanMsg = 28;
+    StatusMsg = 29;
+    UpdateMsg = 30;
+    SettingMsg = 31;
+    GotoPoint = 32;
+    PlanningRect = 33;
+    VirtualWall = 34;
+    SweepForbiddenZoneMsg = 35;
+    MopForbiddenZoneMsg = 36;
+    SyncTimeMsg = 37;
+    LogMsg = 38;
+    DeviceInfoMsg = 39;
+    RoomSplitMsg = 40;
+    RoomMergeMsg = 41;
+    ZoneRestoreMsg = 42;
+    RoomAttrsMsg = 44;
+    QueryMsg = 45;
+    FactoryResultMsg = 46;
+    SaveMap = 48;
+    UploadMap = 49;
+    DeleteMap = 50;
+    ReuseMap = 51;
+    TimeZoneReset = 52;
+    CollectDust = 53;
+    CollectDustFrequency = 54;
+    AppointmentClean = 55;
+  }
+  enum MsgSource {
+    Unset = 0;
+    App = 1;
+    Appointment = 2;
+    Remoter = 3;
+    Button = 4;
+    Root = 5;
+  }
+  optional bv_pb_to_robot.GeneralCtrlMsg.CtrlType type = 1;
+  optional bv_pb_to_robot.RoomCleanMsg roomCleanMsg = 2;
+  optional bv_pb_to_robot.StatusMsg statusMsg = 3;
+  optional bv_pb_to_robot.UpdateMsg updateMsg = 4;
+  optional bv_pb_to_robot.SettingMsg settingMsg = 5;
+  optional bv_pb.Point gotoPointMsg = 6;
+  optional bv_pb_to_robot.PlanningRectMsg planningRectMsg = 7;
+  optional bv_pb.VirtualWalls virtualWalls = 8;
+  optional bv_pb_to_robot.SyncTimeMsg syncTimeMsg = 9;
+  optional bv_pb_to_robot.LogMsg logMsg = 10;
+  optional bv_pb_to_robot.DeviceInfoMsg deviceInfoMsg = 11;
+  optional bv_pb_to_robot.RoomSplitMsg roomSplitMsg = 12;
+  optional bv_pb_to_robot.RoomMergeMsg roomMergeMsg = 13;
+  optional int32 zoneRestoreMsg = 14;
+  optional bv_pb_to_robot.RoomAttrsMsg roomAttrsMsg = 17;
+  optional bv_pb.Query queryMsg = 18;
+  optional bv_pb_to_robot.FactoryResultMsg factoryResultMsg = 19;
+  optional bv_pb_to_robot.ManualCtrlMsg manualCtrlMsg = 20;
+  optional int32 tankSpeedMsg = 22;
+  optional int32 fanSpeedMsg = 23;
+  optional bv_pb.ForbiddenFences sweepForbiddenZoneMsg = 24;
+  optional bv_pb.ForbiddenFences mopForbiddenZoneMsg = 25;
+  optional int32 generalMsgDerivedFromTyClient = 26;
+  optional int32 roomID = 27;
+  optional int32 spotCleanMsg = 28;
+  optional string uploadMapMsg = 29;
+  optional int32 mapID = 30;
+  optional int32 timeZone = 31;
+  optional int32 dustCollectingFreq = 32;
+  optional bv_pb_to_robot.GeneralCtrlMsg.MsgSource source = 33;
+}

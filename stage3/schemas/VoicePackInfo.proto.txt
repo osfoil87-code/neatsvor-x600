@@ -1,0 +1,8 @@
+// file: VoicePackInfo.proto
+package bv_pb;
+syntax = "proto3";
+
+message VoicePackInfo {
+  optional int32 id = 1;
+  optional int32 version = 2;
+}

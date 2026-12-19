@@ -1,0 +1,6 @@
+paho-mqtt
+protobuf
+blackboxprotobuf
+flask
+flask-sock
+pillow

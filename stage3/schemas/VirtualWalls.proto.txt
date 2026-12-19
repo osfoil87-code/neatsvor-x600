@@ -1,0 +1,9 @@
+// file: VirtualWalls.proto
+package bv_pb;
+syntax = "proto3";
+import "Line.proto";
+
+message VirtualWalls {
+  repeated bv_pb.Line walls = 1;
+  optional string label = 3;
+}

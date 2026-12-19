@@ -1,0 +1,67 @@
+// file: sdk_sweeper/sweeper_map.proto
+package sweeper;
+syntax = "proto3";
+import "sdk_sweeper/sweeper_com.proto";
+
+message MqttMsgMap {
+  optional bvsdk.MqttMsgHeader header = 1;
+  optional sweeper.MapData body = 2;
+}
+message MapData {
+  optional int32 frame_id = 1;
+  optional int32 width = 2;
+  optional int32 height = 3;
+  optional int32 resolution = 4;
+  optional sweeper.MapInfo map_info = 5;
+  optional sweeper.TraceInfo trace_info = 6;
+  optional sweeper.PlanningInfo planning_info = 7;
+  optional sweeper.RoomInfo room_info = 8;
+  optional sweeper.ForbiddenInfo forbidden_info = 9;
+  repeated bvsdk.Point contour = 10;
+  optional int32 map_process_type = 11;
+}
+message MapInfo {
+  message ObjectPosition {
+    optional int32 type = 1;
+    optional bvsdk.Point points = 2;
+  }
+  optional bvsdk.Point origin = 1;
+  repeated int32 data = 2;
+  optional bool can_edit = 3;
+  optional int32 map_area = 4;
+  optional bvsdk.Point charger_position = 5;
+  repeated sweeper.MapInfo.ObjectPosition object_positions = 6;
+}
+message TraceInfo {
+  enum TraceInfoType {
+    kTraceComplete = 0;
+    kTraceIncrement = 1;
+  }
+  message TraceData {
+    enum TraceDataType {
+      kNormalPoint = 0;
+      kDirectPoint = 1;
+      kChargePoint = 2;
+    }
+    optional sweeper.TraceInfo.TraceData.TraceDataType type = 1;
+    repeated bvsdk.Point points = 2;
+  }
+  optional sweeper.TraceInfo.TraceInfoType type = 1;
+  optional bvsdk.Point3D robot_position = 2;
+  optional int32 count = 3;
+  repeated sweeper.TraceInfo.TraceData data = 4;
+}
+message PlanningInfo {
+  repeated bvsdk.Point navigation_path = 1;
+  optional sweeper.ZoneClean planning_zones = 2;
+  repeated int32 select_rooms = 3;
+}
+message RoomInfo {
+  repeated sweeper.RoomName room_names = 1;
+  repeated sweeper.RoomAttr room_attrs = 2;
+}
+message ForbiddenInfo {
+  repeated bvsdk.Line virtual_walls = 1;
+  repeated bvsdk.Polygon forbidden_zones = 2;
+  repeated bvsdk.Polygon mop_forbidden_zones = 3;
+}

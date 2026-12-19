@@ -1,0 +1,13 @@
+// file: cartographer/mapping/proto/pose_graph.proto
+package cartographer.mapping.proto;
+syntax = "proto3";
+import "cartographer/mapping/proto/trajectory.proto";
+import "cartographer/transform/proto/transform.proto";
+
+message SubmapId {
+  optional int32 trajectory_id = 1;
+  optional int32 submap_index = 2;
+}
+message PoseGraph {
+  repeated cartographer.mapping.proto.Trajectory trajectory = 4;
+}

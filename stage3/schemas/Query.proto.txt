@@ -1,0 +1,8 @@
+// file: Query.proto
+package bv_pb;
+syntax = "proto3";
+import "CustomMsgTypes.proto";
+
+message Query {
+  repeated bv_pb.CustomMsgTypes query_info = 1;
+}

@@ -1,0 +1,45 @@
+// file: CustomMsgTypes.proto
+package bv_pb;
+syntax = "proto3";
+
+enum CustomMsgTypes {
+  kServerAccept = 0;
+  kServerDeny = 1;
+  kServerPing = 2;
+  kQueryInfo = 3;
+  kServerMessage = 4;
+  kLocalMap3D = 5;
+  kRobotPose = 6;
+  kCameraImage = 7;
+  kLidarMap = 8;
+  kDWALocalCandidates = 9;
+  kDWALocalBestTrajectory = 10;
+  kDWAPotentialField = 11;
+  kLaserScan = 12;
+  kNavRoute = 13;
+  kCleanTrajectory = 14;
+  kBoundingBoxArray = 15;
+  kBoundingBox3DArray = 16;
+  kDockPose = 17;
+  kForbiddenfences = 18;
+  kLidarPose = 19;
+  kOdomPose = 20;
+  kVirtualWalls = 21;
+  kCleanTarget = 22;
+  kCleanRegions = 23;
+  kRoomInfoArray = 24;
+  kCleanRecord = 25;
+  kMapManage = 26;
+  kTEBLocalCandidates = 27;
+  kTEBLocalBestTrajectory = 28;
+  kConvertedObstacles = 29;
+  kMopForbiddenfences = 30;
+  kGeneralCtrlMsgToRobot = 31;
+  kCtrlMsgFromRobot = 32;
+  kStatusMsgFromRobot = 33;
+  kSettingMsgFromRobot = 34;
+  kLogMsgFromRobot = 35;
+  kDeviceInfoMsgFromRobot = 36;
+  kFeedBackMsgFromRobot = 37;
+  kPointCloud = 38;
+}

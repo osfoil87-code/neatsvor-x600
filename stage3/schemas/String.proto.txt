@@ -1,0 +1,7 @@
+// file: String.proto
+package bv_pb;
+syntax = "proto3";
+
+message String {
+  optional string message = 1;
+}

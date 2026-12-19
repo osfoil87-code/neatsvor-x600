@@ -1,0 +1,13 @@
+// file: cartographer/mapping/proto/trajectory.proto
+package cartographer.mapping.proto;
+syntax = "proto3";
+import "cartographer/transform/proto/transform.proto";
+
+message Trajectory {
+  message Submap {
+    optional int32 submap_index = 2;
+    optional cartographer.transform.proto.Rigid3d pose = 1;
+  }
+  optional int32 trajectory_id = 3;
+  repeated cartographer.mapping.proto.Trajectory.Submap submap = 2;
+}

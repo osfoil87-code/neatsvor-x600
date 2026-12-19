@@ -1,0 +1,40 @@
+// file: sdk_com/sdk_ota.proto
+package bvsdk;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message MqttMsgOta {
+  optional bvsdk.MqttMsgHeader header = 1;
+  optional bvsdk.OtaMsgBody body = 2;
+}
+message OtaMsgBody {
+  optional bvsdk.OtaInfo ota_info = 1;
+  optional bvsdk.OtaResponse ota_response = 2;
+}
+message OtaInfo {
+  optional string hardware_version = 1;
+  optional string firmware_version = 2;
+  optional string url = 3;
+  optional string md5 = 4;
+  optional string expansion_url = 5;
+  optional string expansion_md5 = 6;
+}
+message OtaResponse {
+  enum ErrorCode {
+    kNoneError = 0;
+    kDownloadFailed = 1;
+    kPacketCheckFailed = 2;
+    kInstallFailed = 3;
+    kConditionCheckFailed = 4;
+  }
+  enum OtaState {
+    kDownloading = 0;
+    kUpgrading = 1;
+    kRestarting = 2;
+    kUpgradeSuccess = 3;
+    kConditionCheck = 4;
+  }
+  optional bvsdk.OtaResponse.ErrorCode error_code = 1;
+  optional int32 percent = 2;
+  optional bvsdk.OtaResponse.OtaState state = 3;
+}

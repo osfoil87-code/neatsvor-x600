@@ -1,0 +1,10 @@
+// file: Line.proto
+package bv_pb;
+syntax = "proto3";
+import "Point.proto";
+
+message Line {
+  optional bv_pb.Point start = 1;
+  optional bv_pb.Point end = 2;
+  optional string label = 3;
+}

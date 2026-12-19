@@ -1,0 +1,71 @@
+// file: sdk_sweeper/sweeper_com.proto
+package sweeper;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+enum FanLevel {
+  kFanStop = 0;
+  kFanQuiet = 1;
+  kFanNormal = 2;
+  kFanStrong = 3;
+  kFanMax = 4;
+  kFanInvalid = 15;
+}
+enum TankLevel {
+  kTankStop = 0;
+  kTankLow = 1;
+  kTankMiddle = 2;
+  kTankHigh = 3;
+  kTankInvalid = 15;
+}
+message AppointInfo {
+  enum ValidStatus {
+    kValid = 0;
+    kInvalid = 1;
+    kRoomChange = 2;
+    kMapChange = 3;
+  }
+  optional int32 index = 1;
+  optional sweeper.AppointInfo.ValidStatus valid_status = 2;
+  optional bool switch = 3;
+  optional string start_time = 4;
+  optional int32 cycle = 5;
+  optional int32 clean_mode = 6;
+  optional int32 clean_times = 7;
+  optional sweeper.FanLevel fan_level = 8;
+  optional sweeper.TankLevel tank_level = 9;
+  repeated int32 room_ids = 10;
+}
+message AppointInfos {
+  enum AppointCmdType {
+    kAddAppoint = 0;
+    kChangeAppoint = 1;
+    kDeleteAppoint = 2;
+  }
+  optional sweeper.AppointInfos.AppointCmdType cmd_type = 1;
+  repeated sweeper.AppointInfo appoint_infos = 2;
+}
+message DndInfo {
+  optional bool switch = 1;
+  optional string start_time = 2;
+  optional string end_time = 3;
+  optional int32 cycle = 4;
+}
+message ZoneClean {
+  optional int32 times = 1;
+  repeated bvsdk.Polygon zones = 2;
+}
+message RoomName {
+  optional int32 room_id = 1;
+  optional string name = 2;
+}
+message RoomAttr {
+  optional int32 room_id = 1;
+  optional sweeper.FanLevel fan_level = 2;
+  optional sweeper.TankLevel tank_level = 3;
+  optional int32 clean_times = 4;
+  optional int32 clean_mode = 5;
+}
+message RoomAttrs {
+  repeated sweeper.RoomAttr attrs = 1;
+}

@@ -1,0 +1,11 @@
+// file: Pose.proto
+package bv_pb;
+syntax = "proto3";
+import "Point.proto";
+import "Quaternion.proto";
+
+message Pose {
+  optional bv_pb.Point position = 1;
+  optional bv_pb.Quaternion orientation = 2;
+  optional string label = 3;
+}

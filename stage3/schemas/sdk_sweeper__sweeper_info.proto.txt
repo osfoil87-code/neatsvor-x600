@@ -1,0 +1,18 @@
+// file: sdk_sweeper/sweeper_info.proto
+package sweeper;
+syntax = "proto3";
+import "sdk_sweeper/sweeper_com.proto";
+
+message Result {
+  enum ResultCode {
+    kResultInvalid = 0;
+    kSuccess = 1;
+    kSplitFailed = 2;
+    kMergeFailed = 3;
+    kRestoreFailed = 4;
+    kRenameFailed = 5;
+    kUseMapFailed = 6;
+    kSaveMapFailed = 7;
+  }
+  optional sweeper.Result.ResultCode result_code = 1;
+}

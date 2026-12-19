@@ -1,0 +1,9 @@
+// file: Polygon.proto
+package bv_pb;
+syntax = "proto3";
+import "Point.proto";
+
+message Polygon {
+  repeated bv_pb.Point Points = 1;
+  optional string label = 2;
+}

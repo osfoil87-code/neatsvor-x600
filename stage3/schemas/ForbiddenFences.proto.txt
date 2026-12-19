@@ -1,0 +1,9 @@
+// file: ForbiddenFences.proto
+package bv_pb;
+syntax = "proto3";
+import "Polygon.proto";
+
+message ForbiddenFences {
+  repeated bv_pb.Polygon fences = 1;
+  optional string label = 3;
+}

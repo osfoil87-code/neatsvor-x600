@@ -1,0 +1,114 @@
+// file: MsgFromRobot.proto
+package bv_pb_from_robot;
+syntax = "proto3";
+import "VoicePackInfo.proto";
+
+message CtrlMsg {
+  optional string SoftAPMode = 1;
+}
+message StatusMsg {
+  enum WorkModeType {
+    kModeNone = 0;
+    kModeIdle = 1;
+    kModeCharging = 2;
+    kModeBackCharging = 3;
+    kModeSmartClean = 4;
+    kModeMopClean = 5;
+    kModeManualCtrl = 6;
+    kModeTargetClean = 7;
+    kModeRoomClean = 8;
+    kModeRectClean = 9;
+    kModeEdgeClean = 10;
+    kModeSpotClean = 11;
+    kModeFactory = 12;
+    kModeExplore = 13;
+    kModeRelocating = 14;
+    kModeDustDispose = 15;
+  }
+  enum WorkStatusType {
+    kStatNone = 0;
+    kStatSleeping = 1;
+    kStatUnused = 2;
+    kStatWorking = 3;
+    kStatPause = 4;
+    kStatCharge = 5;
+    kStatChargeComplete = 6;
+  }
+  enum ErrorCode {
+    kNoError = 0;
+    kUnknownError = 1;
+    kLeftWheelWinded = 2;
+    kRightWheelWinded = 3;
+    kWheelWinded = 4;
+    kLeftWheelSuspend = 5;
+    kRightWheelSuspend = 6;
+    kWheelSuspend = 7;
+    kLeftSideBrushWinded = 8;
+    kRightSideBrushWinded = 9;
+    kSideBrushWinded = 10;
+    kRollingBrushWinded = 11;
+    kAbnormalCollisionSwitch = 12;
+    kAbnormalAntiFallingFunction = 13;
+    kAbnormalFan = 14;
+    kNoDustBox = 15;
+    kCannotFindCharger = 16;
+    kChargingError = 17;
+    kBatteryMalfunction = 18;
+    kLowPower = 19;
+    kBottomNotOpenedWhenCharging = 20;
+    kCameraContactFailure = 21;
+    kLidarConnectFailure = 22;
+    kAbnormalTank = 23;
+    kAbnormalSpeaker = 24;
+    kLidarStuck = 25;
+    kRobotBeTrapped = 26;
+    kErrorInvalid = -1;
+  }
+  optional bv_pb_from_robot.StatusMsg.WorkModeType WorkMode = 1;
+  optional bv_pb_from_robot.StatusMsg.WorkStatusType WorkStatus = 2;
+  optional int32 WaterTankShift = 3;
+  optional int32 FanStatus = 4;
+  optional int32 BatteryLevel = 5;
+  optional float CleanArea = 6;
+  optional int32 CleanTime = 7;
+  optional bv_pb_from_robot.StatusMsg.ErrorCode ErrorInfo = 8;
+}
+message SettingMsg {
+  optional int32 Volume = 1;
+  optional bool VoiceSwitch = 2;
+  optional bv_pb.VoicePackInfo CurVoicePack = 3;
+  optional bool ContinueCleaning = 4;
+  optional bool CarpetPressurization = 5;
+  optional bool MdisturbMode = 6;
+  optional bool SaveMap = 7;
+  optional bool AutoMapping = 8;
+  optional bool ObjectDetection = 9;
+  optional int32 DustCollectingFrequency = 10;
+}
+message LogMsg {
+  optional string LogFilePath = 1;
+}
+message DeviceInfoMsg {
+  optional string DeviceType = 1;
+  optional string STM32Version = 2;
+  optional string SystemVersion = 3;
+  optional string BvRobotVersion = 4;
+  optional string UpdateVersion = 5;
+  optional string DisplayVersion = 6;
+}
+message FeedBackMsg {
+  enum CmdRsp {
+    kZoneSplitRsp = 0;
+    kZoneMergeRsp = 1;
+    kZoneRestoreRsp = 2;
+    kZoneNameRsp = 3;
+    kZoneAttrRsp = 4;
+    kZoneCleanOrderRsp = 5;
+    kMapSaveRsp = 6;
+    kMapDelRsp = 7;
+    kMapReuseRsp = 8;
+    kZoneRspInvalid = -1;
+  }
+  optional bv_pb_from_robot.FeedBackMsg.CmdRsp Cmd = 1;
+  optional bool Result = 2;
+}

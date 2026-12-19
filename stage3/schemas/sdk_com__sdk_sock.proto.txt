@@ -1,0 +1,50 @@
+// file: sdk_com/sdk_sock.proto
+package bvsdk;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message SockMsg {
+  optional bvsdk.SockMsgHeader header = 1;
+  optional bvsdk.CfgNetRequest cfg_net_request = 2;
+  optional bvsdk.CfgNetResponse cfg_net_response = 3;
+  repeated bvsdk.WifiInfo wifi_list = 4;
+}
+message SockMsgHeader {
+  enum CmdEnum {
+    kCfgNet = 0;
+    kGetWifiList = 1;
+    kSendWifi = 2;
+  }
+  enum CmdType {
+    kCmdA2D = 0;
+    kCmdD2A = 1;
+  }
+  optional int32 version = 1;
+  optional string login_name = 2;
+  optional string mac_address = 3;
+  optional bvsdk.SockMsgHeader.CmdEnum cmd_id = 4;
+  optional bvsdk.SockMsgHeader.CmdType cmd_type = 5;
+}
+message CfgNetRequest {
+  optional string token = 1;
+  optional string pid = 2;
+  optional string country_code = 3;
+  optional int32 time_zone = 4;
+  optional bvsdk.MqttInfo mqtt = 5;
+  optional string https_url = 6;
+  optional int32 time_zone_min = 7;
+}
+message CfgNetResponse {
+  enum ErrorCode {
+    kSucceed = 0;
+    kPidError = 1;
+  }
+  optional bvsdk.CfgNetResponse.ErrorCode error_code = 1;
+  optional string pid = 2;
+}
+message MqttInfo {
+  optional string account = 1;
+  optional string password = 2;
+  optional string url = 3;
+  optional int32 port = 4;
+}

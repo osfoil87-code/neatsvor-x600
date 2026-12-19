@@ -1,0 +1,13 @@
+// file: GlobalMap.proto
+package bv_pb;
+syntax = "proto3";
+import "Point.proto";
+
+message global_map {
+  optional int32 width = 1;
+  optional int32 height = 2;
+  optional float resolution = 3;
+  optional bv_pb.Point origin = 4;
+  optional bytes map = 5;
+  optional bytes room = 6;
+}

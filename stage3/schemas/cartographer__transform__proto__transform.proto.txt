@@ -1,0 +1,56 @@
+// file: cartographer/transform/proto/transform.proto
+package cartographer.transform.proto;
+syntax = "proto3";
+
+message Vector2d {
+  optional double x = 1;
+  optional double y = 2;
+}
+message Vector2f {
+  optional float x = 1;
+  optional float y = 2;
+}
+message Vector3d {
+  optional double x = 1;
+  optional double y = 2;
+  optional double z = 3;
+}
+message Vector3f {
+  optional float x = 1;
+  optional float y = 2;
+  optional float z = 3;
+}
+message Vector4f {
+  optional float x = 1;
+  optional float y = 2;
+  optional float z = 3;
+  optional float t = 4;
+}
+message Quaterniond {
+  optional double x = 1;
+  optional double y = 2;
+  optional double z = 3;
+  optional double w = 4;
+}
+message Quaternionf {
+  optional float x = 1;
+  optional float y = 2;
+  optional float z = 3;
+  optional float w = 4;
+}
+message Rigid2d {
+  optional cartographer.transform.proto.Vector2d translation = 1;
+  optional double rotation = 2;
+}
+message Rigid2f {
+  optional cartographer.transform.proto.Vector2f translation = 1;
+  optional float rotation = 2;
+}
+message Rigid3d {
+  optional cartographer.transform.proto.Vector3d translation = 1;
+  optional cartographer.transform.proto.Quaterniond rotation = 2;
+}
+message Rigid3f {
+  optional cartographer.transform.proto.Vector3f translation = 1;
+  optional cartographer.transform.proto.Quaternionf rotation = 2;
+}

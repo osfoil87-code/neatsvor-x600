@@ -1,0 +1,9 @@
+// file: PointCloud.proto
+package bv_pb;
+syntax = "proto3";
+import "Point.proto";
+
+message PointCloud {
+  optional int32 time_stamp = 1;
+  repeated bv_pb.Point points = 2;
+}

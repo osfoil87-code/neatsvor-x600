@@ -1,0 +1,18 @@
+// file: sdk_com/sdk_online.proto
+package bvsdk;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message MqttMsgOnline {
+  optional bvsdk.MqttMsgHeader header = 1;
+  optional bvsdk.OnlineInfo body = 2;
+}
+message OnlineInfo {
+  enum OnlineType {
+    kDeviceUnbind = 0;
+    kAppOnline = 1;
+    kDeviceOnline = 2;
+  }
+  optional bvsdk.OnlineInfo.OnlineType type = 1;
+  optional bool online_flag = 2;
+}

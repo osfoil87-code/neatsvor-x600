@@ -1,0 +1,12 @@
+// file: cartographer/mapping/proto/submap.proto
+package cartographer.mapping.proto;
+syntax = "proto3";
+import "cartographer/mapping/proto/2d/grid_2d.proto";
+import "cartographer/transform/proto/transform.proto";
+
+message Submap2D {
+  optional cartographer.transform.proto.Rigid3d local_pose = 1;
+  optional int32 num_range_data = 2;
+  optional bool finished = 3;
+  optional cartographer.mapping.proto.Grid2D grid = 4;
+}

@@ -1,0 +1,20 @@
+// file: sdk_com/sdk_state.proto
+package bvsdk;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message MqttMsgDevState {
+  optional bvsdk.MqttMsgHeader header = 1;
+  optional bvsdk.DevStateMsgBody body = 2;
+}
+message DevStateMsgBody {
+  enum DevState {
+    kStandby = 0;
+    kCharging = 1;
+    kWorking = 2;
+    kMalfunction = 3;
+    kUpgrading = 4;
+  }
+  optional bvsdk.DevStateMsgBody.DevState state = 1;
+  optional int32 battery_level = 2;
+}

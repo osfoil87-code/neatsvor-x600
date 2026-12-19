@@ -1,0 +1,87 @@
+// file: sdk_sweeper/sweeper_any.proto
+package sweeper;
+syntax = "proto3";
+import "sdk_com/sdk_com.proto";
+
+message UseMap {
+  optional int32 map_id = 1;
+  optional string url = 2;
+  optional string md5 = 3;
+}
+message VoicePacketRspInfo {
+  enum DownloadingState {
+    kInvalid = 0;
+    kDownloading = 1;
+    kDownloadFailed = 2;
+    kInstallSuccess = 3;
+    kInstallFailed = 4;
+  }
+  optional int32 cur_audio_id = 1;
+  optional int32 cur_audio_version = 2;
+  optional int32 downloading_id = 3;
+  optional sweeper.VoicePacketRspInfo.DownloadingState downloading_state = 4;
+  optional int32 downloading_percent = 5;
+}
+message DeviceInfo {
+  optional string token = 1;
+  optional string login_name = 2;
+  optional string hardware_version = 3;
+  optional string firmware_version = 4;
+  optional string production_date = 5;
+  optional string country_code = 6;
+  optional int32 time_zone = 7;
+  optional bvsdk.WifiInfo wifi_info = 8;
+  optional string base_station_hardware_version = 9;
+  optional string base_station_firmware_version = 10;
+}
+message SplitRoom {
+  optional int32 room_id = 1;
+  optional bvsdk.Line line = 2;
+}
+message ManualV2 {
+  optional int32 angle = 1;
+  optional int32 velocity = 2;
+}
+message VoicePacketCmdInfo {
+  optional int32 audio_id = 1;
+  optional string audio_name = 2;
+  optional string url = 3;
+  optional string md5_value = 4;
+  optional int32 audio_version = 5;
+}
+message Rooms {
+  repeated int32 room_ids = 1;
+  optional int32 fan_level = 2;
+  optional int32 water_level = 3;
+  optional int32 mode = 4;
+}
+message BaseStation {
+  enum TankStatus {
+    kInstall = 0;
+    kUnInstall = 1;
+    kTankFull = 2;
+    kTankLack = 3;
+  }
+  enum DustBinError {
+    kDustBinNoError = 0;
+    kDustBinFull = 1;
+    kDustBinOpen = 2;
+    kDustUninstall = 3;
+  }
+  enum BaseStationWorkState {
+    kStationIdle = 0;
+    kDustCollecting = 1;
+    kWashingMop = 2;
+    kDryingMop = 3;
+  }
+  enum PalletStatus {
+    kPalletNormal = 0;
+    kPalletWaterFull = 1;
+    kPalletUninstall = 2;
+  }
+  optional sweeper.BaseStation.TankStatus solution_tank = 1;
+  optional sweeper.BaseStation.TankStatus sewage_tank = 2;
+  optional sweeper.BaseStation.DustBinError dust_bin_error = 3;
+  optional sweeper.BaseStation.BaseStationWorkState station_state = 4;
+  optional sweeper.BaseStation.PalletStatus pallet_error = 5;
+}

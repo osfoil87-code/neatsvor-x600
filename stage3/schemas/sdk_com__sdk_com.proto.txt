@@ -1,0 +1,73 @@
+// file: sdk_com/sdk_com.proto
+package bvsdk;
+syntax = "proto3";
+import "google/protobuf/any.proto";
+
+enum OnlineCmdId {
+  kOnlineInfo = 0;
+}
+enum OtaCmdId {
+  kOtaMessage = 0;
+  kOtaProgress = 1;
+}
+enum ServerCmdId {
+  kGetDeviceLog = 0;
+  kShellCmd = 1;
+}
+enum StateCmdId {
+  kDeviceState = 0;
+  kDevBatteryLevel = 1;
+}
+enum LoginNameCmdId {
+  kHomeStatus = 0;
+  kDeviceInfo = 1;
+}
+message MqttMsgHeader {
+  enum CmdType {
+    kAppRequest = 0;
+    kAppCmd = 1;
+    kDeviceReport = 2;
+    kServiceRequest = 3;
+  }
+  optional int32 version = 1;
+  optional string mac_address = 2;
+  optional string login_name = 3;
+  repeated int32 cmd_id = 4;
+  optional bvsdk.MqttMsgHeader.CmdType cmd_type = 5;
+}
+message MqttMsg {
+  optional bvsdk.MqttMsgHeader header = 1;
+  repeated google.protobuf.Any body = 2;
+}
+message MqttMsgBody {
+  optional int32 int_value = 1;
+  optional bool bool_value = 2;
+  optional string string_value = 3;
+}
+message Point {
+  optional int32 x = 1;
+  optional int32 y = 2;
+}
+message Point3D {
+  optional int32 x = 1;
+  optional int32 y = 2;
+  optional int32 angle = 3;
+}
+message Line {
+  optional int32 x0 = 1;
+  optional int32 y0 = 2;
+  optional int32 x1 = 3;
+  optional int32 y1 = 4;
+}
+message Polygon {
+  optional int32 number = 1;
+  repeated bvsdk.Point points = 2;
+}
+message WifiInfo {
+  optional string mac_address = 1;
+  optional string ip_address = 2;
+  optional string ssid = 3;
+  optional bool encrypt = 4;
+  optional string psk = 5;
+  optional int32 strength = 6;
+}
