@@ -680,7 +680,18 @@ function renderMap(m){
   if(!viewReady){
     cw=Math.max(1,cvEl.clientWidth); ch=Math.max(1,cvEl.clientHeight);
     fitScale=computeFitScale();
-    view=fitTarget(); viewReady=true;
+    view=fitTarget();
+    // стартовый вид из URL: ?rot=30&tilt=58&pivot=robot&zoom=1.15
+    try{
+      const Q=new URLSearchParams(location.search);
+      const qRot=parseFloat(Q.get('rot')), qTilt=parseFloat(Q.get('tilt')), qZoom=parseFloat(Q.get('zoom'));
+      if(isFinite(qRot)) view.rot=qRot*Math.PI/180;
+      if(isFinite(qTilt)) view.tilt=Math.max(0,Math.min(TILT_MAX,qTilt*Math.PI/180));
+      if(isFinite(qZoom)) view.scale=fitScale*Math.max(0.55,Math.min(12,qZoom));
+      if(Q.get('pivot')==='robot'){pivotMode='robot';const pb=$('pivotBtn');if(pb)pb.textContent='⟳ Ось: робот';}
+    }catch(_){}
+    clampView(view);
+    viewReady=true;
   }
   const hint=$('mapHint'); if(hint) hint.style.display='none';
   updateMapStatus();
