@@ -322,6 +322,9 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .mbtn{pointer-events:auto;background:rgba(24,27,34,.9);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;backdrop-filter:blur(4px);white-space:nowrap}
  .mbtn:hover{border-color:#3b4252;background:rgba(34,39,50,.96)}
  .mbtn:active{transform:translateY(1px)}
+ .tiltbox{display:inline-flex;align-items:center;gap:6px;cursor:default}
+ .tiltbox input[type=range]{width:84px;accent-color:var(--accent);cursor:pointer}
+ .tiltbox span{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
  .map-hint{position:absolute;left:14px;right:14px;top:52%;text-align:center;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
  .map-status{position:absolute;left:12px;right:12px;bottom:9px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
@@ -353,10 +356,14 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <canvas id="mapCanvas" tabindex="0"></canvas>
    <div class="map-toolbar">
      <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
-     <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот 0°">⬆ Вид сверху</button>
+     <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот и наклон 0°">⬆ Вид сверху</button>
      <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
      <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
      <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
+     <label class="mbtn tiltbox" title="Наклон карты — третья ось (0° = вид сверху); также Alt+перетаскивание на карте">⟂ Наклон
+       <input type="range" id="tiltRange" min="0" max="70" step="1" value="0">
+       <span id="tiltVal">0°</span>
+     </label>
    </div>
    <div id="mapHint" class="map-hint sub">Карта: ждём данные… (стримится во время уборки)</div>
    <div id="mapStatus" class="map-status"></div>
@@ -433,6 +440,7 @@ async function man(d){ if(!manOn && d!=='stop') return; await post({action:'manu
 const PAL={5:[70,170,100],13:[230,100,90],2:[90,120,210],9:[220,190,80],1:[150,150,160],6:[190,130,210],4:[90,205,205],3:[120,200,120],7:[200,160,120]};
 // (PAL — исходная палитра для справки; актуальные цвета/текстуры задаёт MAP_STYLE)
 const MAP_FLIP_Y=true;   // отразить карту сверху вниз (зеркало по вертикали)
+const TILT_MAX=70*Math.PI/180;   // третья ось: макс. наклон (рад), 0 = вид сверху
 /* Сменный слой текстур: меняйте цвета/виды здесь, не трогая рендер. */
 const MAP_STYLE={
   layerScale: 8,                 // px на клетку в статическом offscreen-слое
@@ -511,7 +519,7 @@ function makeTextureTile(kind,colorHex,key){
 // ---- view state ----
 const cvEl=$('mapCanvas');
 let cw=1, ch=1;
-let view={cx:0,cy:0,scale:1,rot:0};
+let view={cx:0,cy:0,scale:1,rot:0,tilt:0};
 let fitScale=1, viewReady=false, anim=null, rafId=0;
 let mapData=null, staticLayer=null;
 let selRooms=new Set();
@@ -521,14 +529,15 @@ let drawMode=null, dragStart=null, dragNow=null;
 let pendZones=[], pendWalls=[], editHist=[];
 let pointers=new Map(), dragState=null, pinch=null;
 
-function cloneView(v){return {cx:v.cx,cy:v.cy,scale:v.scale,rot:v.rot};}
+function cloneView(v){return {cx:v.cx,cy:v.cy,scale:v.scale,rot:v.rot,tilt:v.tilt||0};}
 function mapToScreen(v,x,y){
-  const dx=x-v.cx; let dy=y-v.cy; const c=Math.cos(v.rot), s=Math.sin(v.rot);
+  const dx=x-v.cx; let dy=y-v.cy; const c=Math.cos(v.rot), s=Math.sin(v.rot), ct=Math.cos(v.tilt||0);
   if(MAP_FLIP_Y) dy=-dy;
-  return [cw/2 + (dx*c - dy*s)*v.scale, ch/2 - (dx*s + dy*c)*v.scale];
+  return [cw/2 + (dx*c - dy*s)*v.scale, ch/2 - (dx*s + dy*c)*v.scale*ct];
 }
 function screenToMap(v,sx,sy){
-  const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
+  const ct=Math.max(0.05,Math.cos(v.tilt||0));
+  const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/(v.scale*ct), c=Math.cos(v.rot), s=Math.sin(v.rot);
   const x=v.cx + rx*c + ry*s, y=v.cy - rx*s + ry*c;
   return [x, MAP_FLIP_Y ? 2*v.cy - y : y];
 }
@@ -545,36 +554,30 @@ function clampView(v){
   v.cx=Math.max(0,Math.min(mapData?mapData.w:0,v.cx));
   v.cy=Math.max(0,Math.min(mapData?mapData.h:0,v.cy));
   v.rot=Math.atan2(Math.sin(v.rot),Math.cos(v.rot));
+  v.tilt=Math.max(0,Math.min(TILT_MAX,v.tilt||0));
 }
-function fitTarget(){return {cx:mapData.w/2, cy:mapData.h/2, scale:fitScale, rot:0};}
+function fitTarget(){return {cx:mapData.w/2, cy:mapData.h/2, scale:fitScale, rot:0, tilt:0};}
 function zoomViewAt(v,sx,sy,factor){
   if(!mapData) return;
-  const [mx,my]=screenToMap(v,sx,sy);
+  const anchor=screenToMap(v,sx,sy);
   v.scale=Math.max(fitScale*0.55,Math.min(fitScale*12,v.scale*factor));
-  const rx=(sx-cw/2)/v.scale, ry=-(sy-ch/2)/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
-  const ddx=rx*c + ry*s;
-  const ddy=MAP_FLIP_Y ? -(-rx*s + ry*c) : (-rx*s + ry*c);
-  v.cx=mx - ddx;
-  v.cy=my - ddy;
+  const now=screenToMap(v,sx,sy);
+  v.cx += anchor[0]-now[0];
+  v.cy += anchor[1]-now[1];
   clampView(v);
 }
 function panViewByScreen(v,dxPx,dyPx){
-  const u=dxPx/v.scale, w=-dyPx/v.scale, c=Math.cos(v.rot), s=Math.sin(v.rot);
-  const dwx=u*c + w*s;
-  const dwy=MAP_FLIP_Y ? -(-u*s + w*c) : (-u*s + w*c);
-  v.cx -= dwx;
-  v.cy -= dwy;
+  const a=screenToMap(v,cw/2,ch/2), b=screenToMap(v,cw/2+dxPx,ch/2+dyPx);
+  v.cx -= (b[0]-a[0]);
+  v.cy -= (b[1]-a[1]);
   clampView(v);
 }
 function rotateViewAroundPivot(v,dAngle,pivot){
   const ps=mapToScreen(v,pivot[0],pivot[1]);
   v.rot+=dAngle;
-  const rx=(ps[0]-cw/2)/v.scale, ry=(ps[1]-ch/2)/v.scale;
-  const c=Math.cos(v.rot), s=Math.sin(v.rot);
-  const vx=rx*c - ry*s, vy=rx*s + ry*c;
-  const pdx=pivot[0], pdy=mapData.h - pivot[1];
-  const cdx=pdx - vx, cdy=pdy + (MAP_FLIP_Y ? vy : -vy);
-  v.cx=cdx; v.cy=mapData.h - cdy;
+  const q=screenToMap(v,ps[0],ps[1]);
+  v.cx += pivot[0]-q[0];
+  v.cy += pivot[1]-q[1];
   v.rot=Math.atan2(Math.sin(v.rot),Math.cos(v.rot));
   clampView(v);
 }
@@ -587,6 +590,7 @@ function pivotWorld(){
 function animateTo(target,dur){
   if(!mapData) return;
   const from=cloneView(view);
+  if(target.tilt==null) target.tilt=from.tilt;
   // кратчайший путь по углу
   let dr=target.rot-from.rot; dr=Math.atan2(Math.sin(dr),Math.cos(dr));
   target.rot=from.rot+dr;
@@ -602,6 +606,7 @@ function tick(now){
     const f=anim.from,t=anim.to;
     view.cx=f.cx+(t.cx-f.cx)*e; view.cy=f.cy+(t.cy-f.cy)*e;
     view.scale=f.scale+(t.scale-f.scale)*e; view.rot=f.rot+(t.rot-f.rot)*e;
+    view.tilt=f.tilt+(t.tilt-f.tilt)*e;
     if(k>=1){ view={...t}; view.rot=Math.atan2(Math.sin(view.rot),Math.cos(view.rot)); clampView(view); anim=null; }
     updateMapStatus();
     drawScene();
@@ -694,6 +699,7 @@ function drawScene(){
   if(staticLayer){
     ctx.save();
     ctx.translate(cw/2,ch/2);
+    ctx.scale(1, Math.cos(view.tilt||0));
     ctx.rotate(-view.rot);
     ctx.scale(view.scale, MAP_FLIP_Y ? -view.scale : view.scale);
     ctx.translate(-view.cx,-(mapData.h-view.cy));
@@ -760,12 +766,19 @@ async function roomClean(){
   const j=await post({action:'room_clean',rooms:ids});
   log((j.ok?'ok ':'ERR ')+JSON.stringify(j.sent||j.error));
 }
+function syncTiltUI(){
+  const deg=Math.round((view.tilt||0)*180/Math.PI);
+  const r=$('tiltRange'); if(r && document.activeElement!==r) r.value=deg;
+  const s=$('tiltVal'); if(s) s.textContent=deg+'°';
+}
 function updateMapStatus(){
+  syncTiltUI();
   const el=$('mapStatus'); if(!el) return;
   if(!mapData){el.textContent='';return;}
   const zoom=Math.round(view.scale/fitScale*100);
   const deg=Math.round(view.rot*180/Math.PI);
-  el.textContent='Масштаб '+zoom+'% · поворот '+deg+'° · ось: '+(pivotMode==='center'?'центр карты':'робот')+' · колесо/пинч — зум, тянуть — сдвиг, Shift+тянуть — поворот';
+  const tilt=Math.round((view.tilt||0)*180/Math.PI);
+  el.textContent='Масштаб '+zoom+'% · поворот '+deg+'° · наклон '+tilt+'° · ось: '+(pivotMode==='center'?'центр карты':'робот')+' · колесо — зум, тянуть — сдвиг, Shift — поворот, Alt — наклон';
 }
 
 // ---- screen <-> map for mouse/pointer editing ----
@@ -806,10 +819,18 @@ async function clearForbidden(){
 
 // ---- map controls ----
 $('fitBtn').onclick=()=>{if(!mapData)return;fitScale=computeFitScale();animateTo(fitTarget(),260);};
-$('topBtn').onclick=()=>{if(!mapData)return;const t=cloneView(view);t.rot=0;animateTo(t,220);};
+$('topBtn').onclick=()=>{if(!mapData)return;const t=cloneView(view);t.rot=0;t.tilt=0;animateTo(t,220);};
 $('pivotBtn').onclick=()=>{pivotMode=(pivotMode==='center')?'robot':'center';$('pivotBtn').textContent=pivotMode==='center'?'⟳ Ось: центр':'⟳ Ось: робот';updateMapStatus();};
 $('rotL').onclick=()=>{if(!mapData)return;const t=cloneView(view);rotateViewAroundPivot(t,Math.PI/12,pivotWorld());animateTo(t,180);};
 $('rotR').onclick=()=>{if(!mapData)return;const t=cloneView(view);rotateViewAroundPivot(t,-Math.PI/12,pivotWorld());animateTo(t,180);};
+const tiltRangeEl=$('tiltRange');
+tiltRangeEl.addEventListener('input',()=>{
+  if(!mapData){syncTiltUI();return;}
+  anim=null;
+  view.tilt=Math.max(0,Math.min(TILT_MAX,(+tiltRangeEl.value||0)*Math.PI/180));
+  clampView(view); updateMapStatus(); requestDraw();
+});
+tiltRangeEl.addEventListener('change',()=>{if(mapData){clampView(view);updateMapStatus();requestDraw();}});
 
 // ---- pointer interaction: pan / zoom / rotate / draw / room click ----
 function relXY(e){const r=cvEl.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
@@ -832,10 +853,13 @@ cvEl.addEventListener('pointerdown',e=>{
   try{cvEl.setPointerCapture(e.pointerId);}catch(_){}
   if(pointers.size===1){
     anim=null;
-    const isDraw=(drawMode && e.button===0 && !e.shiftKey);
+    const isDraw=(drawMode && e.button===0 && !e.shiftKey && !e.altKey);
     if(e.button===0 && e.shiftKey){
       const pv=pivotWorld();
       dragState={mode:'rotate',id:e.pointerId,pivotWorld:pv,lastX:sx};
+    } else if(e.button===0 && e.altKey){
+      e.preventDefault();
+      dragState={mode:'tilt',id:e.pointerId,lastY:sy};
     } else if(isDraw){
       const c=evCell(e);
       if(c){dragStart=c;dragNow=c;dragState={mode:'draw',id:e.pointerId};}
@@ -876,6 +900,11 @@ cvEl.addEventListener('pointermove',e=>{
     clampView(v); view=v;
     if(Math.hypot(sx-dragState.sx,sy-dragState.sy)>3) dragState.moved=true;
     updateMapStatus(); requestDraw();
+  } else if(dragState.mode==='tilt'){
+    // третья ось: наклон по вертикальному движению мыши (Alt+перетаскивание)
+    const dy=sy-dragState.lastY; dragState.lastY=sy;
+    view.tilt=Math.max(0,Math.min(TILT_MAX,(view.tilt||0)-dy*0.006));
+    clampView(view); updateMapStatus(); requestDraw();
   } else if(dragState.mode==='rotate'){
     // поворот по горизонтальному движению мыши (без скачков у точки пивота)
     const d=(sx-dragState.lastX)*0.012; dragState.lastX=sx;
