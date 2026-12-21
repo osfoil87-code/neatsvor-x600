@@ -19,7 +19,7 @@ except Exception:
     blackboxprotobuf = None
 
 import paho.mqtt.client as mqtt
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_from_directory
 from flask_sock import Sock
 
 MAC   = rc.MAC
@@ -211,6 +211,11 @@ def _cells_to_units_line(w):  return [int(round(c*10)) for c in w]  # [x0,y0,x1,
 app = Flask(__name__)
 sock = Sock(app)
 
+@app.route("/vendor/<path:fname>")
+def vendor(fname):
+    # локальные three.min.js / OrbitControls.js — 3D-вид работает без интернета
+    return send_from_directory(str(HERE / "vendor"), fname, max_age=86400)
+
 @app.route("/")
 def index():
     return Response(PAGE, mimetype="text/html")
@@ -327,6 +332,57 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .tiltbox span{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
  .map-hint{position:absolute;left:14px;right:14px;top:52%;text-align:center;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
  .map-status{position:absolute;left:12px;right:12px;bottom:9px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* ===== 3D-диорама (полноэкранный оверлей) ===== */
+ #overlay3d{position:fixed;inset:0;z-index:1000;background:#0b0f19;color:#f8fafc;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
+ #overlay3d.hidden{display:none}
+ #overlay3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;outline:none;touch-action:none}
+ .ov3d-glow{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 45%,rgba(56,189,248,.12) 0%,rgba(15,23,42,0) 58%,rgba(11,15,25,.95) 100%)}
+ .labels3d{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+ .room-label3d{position:absolute;left:0;top:0;pointer-events:none;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;background:rgba(15,23,42,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;white-space:nowrap;display:flex;align-items:center;gap:5px;text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform;transition:opacity .2s}
+ .room-label3d i{width:7px;height:7px;border-radius:50%;display:inline-block}
+ .glass3d{background:rgba(15,23,42,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 40px -15px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+ .bar3d{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;padding:7px 10px;border-radius:999px;width:max-content;max-width:95vw}
+ .brand3d{display:flex;align-items:center;gap:8px;padding:2px 12px 2px 6px;border-right:1px solid rgba(255,255,255,.1);font-size:12px;font-weight:600;letter-spacing:.02em;color:#e2e8f0;white-space:nowrap}
+ .dot3d{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+ .pill3d{border:0;background:transparent;color:#e2e8f0;padding:7px 13px;border-radius:999px;font:500 12px/1.2 inherit;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+ .pill3d:hover{background:rgba(255,255,255,.1);color:#fff}
+ .pill3d:active{transform:scale(.95)}
+ .pill3d.active3d{color:#7dd3fc;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.22)}
+ .pill3d.exit3d{color:#fca5a5;border:1px solid rgba(239,68,68,.2)}
+ .pill3d.exit3d:hover{background:rgba(239,68,68,.15);color:#fff}
+ .card3d{position:absolute;left:16px;bottom:16px;z-index:20;width:320px;max-width:calc(100vw - 24px);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+ .cardhead3d{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+ .cardhead3d h2{font-size:14px;font-weight:600;color:#f8fafc;margin:0;text-transform:none;letter-spacing:0}
+ .cardhead3d p{font-size:11px;color:#94a3b8;margin:4px 0 0}
+ .playbtn{border:0;border-radius:10px;padding:7px 13px;font:600 12px/1.2 inherit;background:#0ea5e9;color:#07121e;cursor:pointer;box-shadow:0 0 16px rgba(56,189,248,.35);white-space:nowrap}
+ .playbtn:hover{background:#38bdf8}
+ .playbtn:active{transform:scale(.95)}
+ .playbtn.paused3d{background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.25);box-shadow:none}
+ .sliders3d{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+ .sl3d .sllab{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px}
+ .sl3d .sllab span:first-child{color:#cbd5e1}
+ .sl3d .sllab .val{color:#7dd3fc;font-weight:500}
+ #overlay3d input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:rgba(148,163,184,.25);outline:none;cursor:pointer;accent-color:#38bdf8}
+ #overlay3d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7);transition:transform .15s}
+ #overlay3d input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+ #overlay3d input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7)}
+ .toggles3d{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+ .toggles3d label{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:12px;color:#e2e8f0}
+ .switch3d{position:relative;display:inline-block;flex-shrink:0;width:38px;height:21px}
+ .switch3d input{position:absolute;opacity:0;width:0;height:0}
+ .track3d{display:block;position:absolute;inset:0;border-radius:999px;background:rgba(148,163,184,.28);transition:background .2s}
+ .thumb3d{position:absolute;width:15px;height:15px;border-radius:50%;background:#e2e8f0;top:3px;left:3px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s}
+ .switch3d input:checked + .track3d{background:rgba(56,189,248,.85)}
+ .switch3d input:checked + .track3d .thumb3d{transform:translateX(17px);background:#fff}
+ .info3d{font-size:11px;color:#94a3b8;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);line-height:1.45}
+ .note3d{font-size:11px;color:#fbbf24;padding-top:6px}
+ .note3d:empty{display:none}
+ @media (max-width:640px){
+   .card3d{left:10px;right:10px;bottom:10px;width:auto;max-width:none;padding:12px;gap:8px}
+   .bar3d{top:8px;gap:2px}
+   .brand3d{display:none}
+   .pill3d{padding:6px 10px}
+ }
 </style></head><body>
 <header>
  <h1>Пульт пылесоса</h1>
@@ -357,6 +413,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <div class="map-toolbar">
      <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
      <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот и наклон 0°">⬆ Вид сверху</button>
+     <button class="mbtn" id="btn3d" title="Открыть объёмную 3D-диораму карты">🧊 3D-вид</button>
      <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
      <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
      <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
@@ -401,6 +458,47 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <div id="log"></div>
  </div>
 </div>
+<!-- 3D-диорама карты (полноэкранный оверлей) -->
+<div id="overlay3d" class="hidden" aria-hidden="true">
+  <div class="ov3d-glow"></div>
+  <div id="labels3d" class="labels3d"></div>
+  <header class="bar3d glass3d">
+    <div class="brand3d"><span class="dot3d"></span><span>3D-Карта квартиры</span></div>
+    <button class="pill3d" id="v3d-reset">Сброс вида</button>
+    <button class="pill3d" id="v3d-top">Вид сверху</button>
+    <button class="pill3d active3d" id="v3d-center" title="Центрировать на роботе">Центр</button>
+    <button class="pill3d exit3d" id="v3d-exit" title="Вернуться к 2D-пульту (Esc)">✕ 2D-пульт</button>
+  </header>
+  <aside class="card3d glass3d">
+    <div class="cardhead3d">
+      <div><h2>Настройки диорамы</h2><p>Крутите сцену мышью или пальцем</p></div>
+      <button id="v3d-play" class="playbtn">Пауза</button>
+    </div>
+    <div class="sliders3d">
+      <div class="sl3d">
+        <div class="sllab"><span>Высота стен</span><span id="v3d-val-height" class="val">1.35 м</span></div>
+        <input id="v3d-height" type="range" min="0.15" max="2.6" step="0.05" value="1.35">
+      </div>
+      <div class="sl3d">
+        <div class="sllab"><span>Прозрачность стен</span><span id="v3d-val-opacity" class="val">28%</span></div>
+        <input id="v3d-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.28">
+      </div>
+      <div class="sl3d">
+        <div class="sllab"><span>Наклон</span><span id="v3d-val-tilt" class="val">48°</span></div>
+        <input id="v3d-tilt" type="range" min="0" max="82" step="1" value="48">
+      </div>
+    </div>
+    <div class="toggles3d">
+      <label><span>Траектория уборки</span><span class="switch3d"><input id="v3d-tg-path" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+      <label><span>Мебель (силуэты)</span><span class="switch3d"><input id="v3d-tg-furn" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+      <label><span>Сетка пола</span><span class="switch3d"><input id="v3d-tg-grid" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+    </div>
+    <div id="v3d-info" class="info3d"></div>
+    <div id="v3d-note" class="note3d"></div>
+  </aside>
+</div>
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/OrbitControls.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 $('mac').textContent="MAC … (локальный брокер)";
@@ -696,6 +794,8 @@ function renderMap(m){
   const hint=$('mapHint'); if(hint) hint.style.display='none';
   updateMapStatus();
   requestDraw();
+  if(location.hash==='#3d' && !overlay3dOpen) open3D();
+  else sync3DOnMapUpdate();
 }
 
 // ---- overlay drawing (each frame is cheap: cached layer transform + vector overlay) ----
@@ -969,6 +1069,504 @@ function resizeCanvas(){
 if(window.ResizeObserver){ new ResizeObserver(resizeCanvas).observe($('mapPanel')); }
 window.addEventListener('resize',resizeCanvas);
 resizeCanvas();
+
+// ======================================================================
+// 3D-ДИОРАМА КАРТЫ (Three.js r128 + OrbitControls, локально /vendor)
+// ======================================================================
+const S3={height:1.35, opacity:0.28, autoRotate:true, showPath:true, showFurn:true, showGrid:true};
+let three=null, overlay3dOpen=false, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null;
+
+// 3D-сцена обрезается по занятой части карты (+ поля), чтобы диорама занимала кадр целиком
+function getDims3D(){
+  if(dims3dCache) return dims3dCache;
+  const S=(mapData&&mapData.res?mapData.res:5)/100, w=mapData.w, h=mapData.h, g=mapData.grid;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let gy=0;gy<h;gy++){ const row=gy*w; for(let gx=0;gx<w;gx++){ if(g[row+gx]){ if(gx<x0)x0=gx; if(gx>x1)x1=gx; if(gy<y0)y0=gy; if(gy>y1)y1=gy; } } }
+  if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}
+  const m=Math.ceil(.55/S);
+  x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w-1,x1+m); y1=Math.min(h-1,y1+m);
+  const cw=x1-x0+1, ch=y1-y0+1, W=cw*S, D=ch*S;
+  dims3dCache={S,W,D,max:Math.max(W,D),x0,x1,y0,y1,cw,ch,cx:(x0+x1+1)/2,cy:(y0+y1+1)/2};
+  return dims3dCache;
+}
+function mapDims3D(){ return getDims3D(); }
+// world: X вправо, Y вверх, Z — «вниз» экрана при виде сверху (как в 2D с MAP_FLIP_Y)
+function cellToWorld3D(x,y){
+  const d=getDims3D();
+  return [(x-d.cx)*d.S, (y-d.cy)*d.S*(MAP_FLIP_Y?1:-1)];
+}
+function gridSig3D(grid){
+  let h=2166136261>>>0;
+  for(let i=0;i<grid.length;i++){ h^=grid[i]; h=Math.imul(h,16777619)>>>0; }
+  return mapData.w+'x'+mapData.h+':'+h.toString(16)+':'+MAP_FLIP_Y+':'+[...selRooms].sort().join(',');
+}
+function roomNameForValue(v){
+  const rs=MAP_STYLE.roomStyles[v];
+  let name=rs?rs.name:('Область '+v);
+  if(mapData&&mapData.rooms && (v-1)%4===0){
+    const id=Math.round((v-1)/4);
+    const r=mapData.rooms.find(x=>x.id===id);
+    if(r&&r.name) name=r.name;
+  }
+  return name;
+}
+function update3DInfo(){
+  if(!three) return;
+  const el=$('v3d-info'); if(!el||!mapData) return;
+  const st=three.stats||{rooms:0,walls:0,furn:0};
+  const trail=robotTrail.length;
+  el.textContent='Карта '+mapData.w+'×'+mapData.h+' · '+((mapData.res||5))+' см/клетка · комнат: '+st.rooms+' · стен: '+st.walls+' · силуэтов: '+st.furn+' · точек следа: '+trail;
+}
+
+// ---- static 3D geometry: floor texture, walls, furniture, zones, labels ----
+function dispose3DTree(obj){
+  obj.traverse(o=>{
+    if(o.geometry) try{o.geometry.dispose();}catch(_){}
+    if(o.material){ const mats=Array.isArray(o.material)?o.material:[o.material]; mats.forEach(m=>{ if(m.map) try{m.map.dispose();}catch(_){} if(m.dispose) try{m.dispose();}catch(_){} }); }
+  });
+}
+function clear3DGroup(g){
+  while(g.children.length){ const c=g.children.pop(); dispose3DTree(c); }
+}
+function buildFloorTexture3D(){
+  const d=getDims3D(), w=mapData.w, FS=8;
+  const cv=document.createElement('canvas'); cv.width=d.cw*FS; cv.height=d.ch*FS;
+  const ctx=cv.getContext('2d');
+  const pats=new Map();
+  function patFor(v){
+    if(pats.has(v)) return pats.get(v);
+    const rs=MAP_STYLE.roomStyles[v];
+    let pat=null;
+    if(rs){
+      const kind=rs.texture||'flat';
+      const color=selRooms.has(v)?shadeHex(rs.color,0.30):rs.color;
+      if(kind!=='flat'){ const tile=makeTextureTile(kind,color,v); if(tile) pat=ctx.createPattern(tile,'repeat'); }
+      if(!pat) pat=color;
+    }
+    pats.set(v,pat); return pat;
+  }
+  const g=mapData.grid;
+  for(let gy=d.y0; gy<=d.y1; gy++){
+    const py=(MAP_FLIP_Y ? (gy-d.y0) : (d.y1-gy))*FS, row=gy*w; let x=d.x0;
+    while(x<=d.x1){
+      const v=g[row+x];
+      if(!v||!MAP_STYLE.roomStyles[v]){ x++; continue; }
+      let x2=x+1; while(x2<=d.x1 && g[row+x2]===v) x2++;
+      ctx.fillStyle=patFor(v);
+      ctx.fillRect((x-d.x0)*FS,py,(x2-x)*FS,FS);
+      x=x2;
+    }
+  }
+  const tex=new THREE.CanvasTexture(cv);
+  tex.minFilter=THREE.LinearFilter; tex.magFilter=THREE.LinearFilter; tex.generateMipmaps=false;
+  tex.anisotropy=Math.min(4, three.renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+function mergeCells3D(cells){
+  // жадное слияние клеток в прямоугольники: стены выглядят цельными, а инстансов меньше
+  const set=new Set();
+  for(let i=0;i<cells.length;i+=2) set.add(cells[i+1]*4096+cells[i]);
+  const keys=[...set].sort((a,b)=>a-b), out=[];
+  for(const key of keys){
+    if(!set.has(key)) continue;
+    const gy=Math.floor(key/4096), gx=key%4096;
+    let x2=gx+1; while(set.has(gy*4096+x2)) x2++;
+    let y2=gy+1;
+    expand: while(true){ for(let x=gx;x<x2;x++){ if(!set.has(y2*4096+x)) break expand; } y2++; }
+    for(let y=gy;y<y2;y++) for(let x=gx;x<x2;x++) set.delete(y*4096+x);
+    out.push({gx,gy,x2,y2});
+  }
+  return out;
+}
+function makeInstanced3D(cells, mat, S){
+  const rects=mergeCells3D(cells), count=rects.length; if(!count) return null;
+  const geo=new THREE.BoxGeometry(1,1,1); geo.translate(0,0.5,0);
+  const pos=geo.attributes.position, cols=[];
+  for(let i=0;i<pos.count;i++){
+    const y=Math.max(0,Math.min(1,pos.getY(i))), b=0.45+0.55*y;
+    cols.push(b,b,b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols,3));
+  const mesh=new THREE.InstancedMesh(geo,mat,count); mesh.frustumCulled=false;
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<count;i++){
+    const r=rects[i];
+    const [wx,wz]=cellToWorld3D((r.gx+r.x2)/2,(r.gy+r.y2)/2);
+    dummy.position.set(wx,0.006,wz);
+    dummy.scale.set((r.x2-r.gx)*S*1.002,1,(r.y2-r.gy)*S*1.002);
+    dummy.rotation.set(0,0,0); dummy.updateMatrix();
+    mesh.setMatrixAt(i,dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  return mesh;
+}
+function rebuildStatic3D(force){
+  if(!three||!mapData) return;
+  const sig=gridSig3D(mapData.grid);
+  if(!force && sig===static3dSig && dims3dCache){ update3DInfo(); return; }
+  static3dSig=sig;
+  const grp=three.staticGroup;
+  clear3DGroup(grp);
+  $('labels3d').innerHTML=''; labels3d=[];
+  dims3dCache=null;
+  const d=getDims3D(), S=d.S, w=mapData.w, h=mapData.h, g=mapData.grid;
+  const isFloor=v=>v!==0 && !!MAP_STYLE.roomStyles[v];
+  // floor texture plane (only floor/room cells, transparent elsewhere)
+  const floorTex=buildFloorTexture3D();
+  const floorMat=new THREE.MeshStandardMaterial({map:floorTex,transparent:true,alphaTest:.01,roughness:.9,metalness:0});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(d.W,d.D),floorMat);
+  floor.rotation.x=-Math.PI/2; floor.position.y=0.006; floor.receiveShadow=true; grp.add(floor);
+  // base plate + border + grid
+  const base=new THREE.Mesh(new THREE.BoxGeometry(d.W+0.45,0.06,d.D+0.45),new THREE.MeshStandardMaterial({color:'#0c1322',roughness:.95,metalness:.05}));
+  base.position.y=-0.035; base.receiveShadow=true; grp.add(base);
+  const bpts=[[-d.W/2,-d.D/2],[d.W/2,-d.D/2],[d.W/2,d.D/2],[-d.W/2,d.D/2],[-d.W/2,-d.D/2]].map(p=>new THREE.Vector3(p[0],0.012,p[1]));
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bpts),new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.22})));
+  const gp=[];
+  for(let x=-d.W/2;x<=d.W/2+1e-6;x+=1) gp.push(x,0.014,-d.D/2,x,0.014,d.D/2);
+  for(let z=-d.D/2;z<=d.D/2+1e-6;z+=1) gp.push(-d.W/2,0.014,z,d.W/2,0.014,z);
+  const gridGeo=new THREE.BufferGeometry(); gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
+  const gridLines=new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.075}));
+  gridLines.visible=S3.showGrid; grp.add(gridLines); three.gridLines=gridLines;
+  // classify cells
+  const wallCells=[], furnCells=[], roomCounts=new Map(); let floorCount=0;
+  for(let gy=0;gy<h;gy++){
+    for(let gx=0;gx<w;gx++){
+      const v=g[gy*w+gx]; if(!v) continue;
+      if(MAP_STYLE.roomStyles[v]){
+        floorCount++;
+        const st=roomCounts.get(v)||{n:0,sx:0,sy:0};
+        st.n++; st.sx+=gx+0.5; st.sy+=gy+0.5; roomCounts.set(v,st);
+      } else {
+        let adj=false;
+        if(gx>0 && isFloor(g[gy*w+gx-1])) adj=true;
+        else if(gx<w-1 && isFloor(g[gy*w+gx+1])) adj=true;
+        else if(gy>0 && isFloor(g[(gy-1)*w+gx])) adj=true;
+        else if(gy<h-1 && isFloor(g[(gy+1)*w+gx])) adj=true;
+        if(adj) wallCells.push(gx,gy); else furnCells.push(gx,gy);
+      }
+    }
+  }
+  // walls (glass, gradient via vertex colors)
+  const wallMat=new THREE.MeshStandardMaterial({color:'#6f95ff',vertexColors:true,transparent:true,opacity:S3.opacity,roughness:.35,metalness:.15,side:THREE.DoubleSide,depthWrite:false});
+  const wallMesh=makeInstanced3D(wallCells,wallMat,S);
+  if(wallMesh){ wallMesh.scale.y=S3.height; wallMesh.renderOrder=2; grp.add(wallMesh); }
+  three.wallMesh=wallMesh; three.wallMat=wallMat;
+  // furniture silhouettes (low blocks, not adjacent to floor)
+  const furnMat=new THREE.MeshStandardMaterial({color:'#94a3b8',vertexColors:true,transparent:true,opacity:Math.min(.8,S3.opacity+.18),roughness:.8,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
+  const furnMesh=makeInstanced3D(furnCells,furnMat,S);
+  if(furnMesh){ furnMesh.scale.y=Math.max(.22,S3.height*0.30); furnMesh.visible=S3.showFurn; furnMesh.renderOrder=1; grp.add(furnMesh); }
+  three.furnMesh=furnMesh; three.furnMat=furnMat;
+  // forbidden zones: translucent red volumes + outline
+  if(mapData.forbidden && mapData.forbidden.length){
+    const fmat=new THREE.MeshStandardMaterial({color:'#ef4444',transparent:true,opacity:.22,roughness:.6,side:THREE.DoubleSide,depthWrite:false});
+    for(const poly of mapData.forbidden){
+      if(!poly||poly.length<3) continue;
+      const pts=poly.map(p=>{const [wx,wz]=cellToWorld3D(p[0],p[1]); return [wx,wz];});
+      const shape=new THREE.Shape();
+      pts.forEach((q,i)=> i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1])); shape.closePath();
+      const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.16,bevelEnabled:false}),fmat);
+      mesh.rotation.x=-Math.PI/2; mesh.position.y=.01; mesh.renderOrder=1; grp.add(mesh);
+      const op=pts.map(q=>new THREE.Vector3(q[0],.18,q[1])); op.push(op[0].clone());
+      grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(op),new THREE.LineBasicMaterial({color:'#f87171',transparent:true,opacity:.85})));
+    }
+  }
+  // virtual walls: orange bars
+  if(mapData.walls && mapData.walls.length){
+    const wm=new THREE.MeshStandardMaterial({color:'#f59e0b',transparent:true,opacity:.6,roughness:.4,emissive:'#b45309',emissiveIntensity:.5,depthWrite:false});
+    for(const l of mapData.walls){
+      const [x0,z0]=cellToWorld3D(l[0],l[1]), [x1,z1]=cellToWorld3D(l[2],l[3]);
+      const dx=x1-x0, dz=z1-z0, len=Math.hypot(dx,dz); if(len<1e-4) continue;
+      const m=new THREE.Mesh(new THREE.BoxGeometry(len,.28,.045),wm);
+      m.position.set((x0+x1)/2,.146,(z0+z1)/2); m.rotation.y=Math.atan2(-dz,dx); m.renderOrder=2; grp.add(m);
+    }
+  }
+  // room labels
+  for(const [v,st] of roomCounts){
+    const cx=st.sx/st.n, cy=st.sy/st.n; const [wx,wz]=cellToWorld3D(cx,cy);
+    const el=document.createElement('div'); el.className='room-label3d';
+    const col=(MAP_STYLE.roomStyles[v]&&MAP_STYLE.roomStyles[v].color)||'#94a3b8';
+    const dot=document.createElement('i'); dot.style.background=col; dot.style.color=col;
+    el.appendChild(dot); el.appendChild(document.createTextNode(roomNameForValue(v)));
+    $('labels3d').appendChild(el);
+    labels3d.push({el,wx,wz});
+  }
+  // light / shadow bounds for this map size
+  if(three.dir){
+    const span=Math.max(d.W,d.D)*0.72;
+    three.dir.position.set(d.W*0.45, Math.max(d.W,d.D)*1.15, d.D*0.5);
+    three.dir.target.position.set(0,0,0);
+    const sc=three.dir.shadow.camera;
+    sc.left=-span; sc.right=span; sc.top=span; sc.bottom=-span;
+    sc.near=1; sc.far=Math.max(d.W,d.D)*4; sc.updateProjectionMatrix();
+    three.dir.target.updateMatrixWorld();
+  }
+  three.stats={rooms:roomCounts.size,walls:wallCells.length/2,furn:furnCells.length/2,floor:floorCount};
+  update3DInfo();
+}
+
+// ---- dynamic 3D objects: robot, charger, trail ----
+function makeRobot3D(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.07,40),new THREE.MeshStandardMaterial({color:'#3b82f6',roughness:.35,metalness:.25,emissive:'#1d4ed8',emissiveIntensity:.35}));
+  body.position.y=.05; body.castShadow=true; g.add(body);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.026,32),new THREE.MeshStandardMaterial({color:'#dbeafe',roughness:.4,metalness:.1}));
+  top.position.y=.1; g.add(top);
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,3),new THREE.MeshStandardMaterial({color:'#ffffff',emissive:'#93c5fd',emissiveIntensity:.35}));
+  arrow.rotation.z=-Math.PI/2; arrow.position.set(.2,.106,0); g.add(arrow);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.31,.345,40),new THREE.MeshBasicMaterial({color:'#38bdf8',transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=.012; g.add(ring);
+  return g;
+}
+function makeCharger3D(){
+  const g=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.3,.32,.055,32),new THREE.MeshStandardMaterial({color:'#1e293b',roughness:.5,metalness:.35}));
+  base.position.y=.028; base.castShadow=true; g.add(base);
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.018,32),new THREE.MeshStandardMaterial({color:'#10b981',emissive:'#059669',emissiveIntensity:.7}));
+  pad.position.y=.062; g.add(pad);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.24,.27,36),new THREE.MeshBasicMaterial({color:'#34d399',transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=.066; g.add(ring);
+  return g;
+}
+function updateTrail3D(){
+  if(!three) return;
+  if(!three.trailLine){
+    three.trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.85}));
+    three.dynGroup.add(three.trailLine);
+  }
+  const tr=three.trailLine;
+  if(trail3dCount!==robotTrail.length){
+    trail3dCount=robotTrail.length;
+    const pts=robotTrail.map(p=>{const [wx,wz]=cellToWorld3D(p[0],p[1]); return new THREE.Vector3(wx,.045,wz);});
+    tr.geometry.dispose(); tr.geometry=new THREE.BufferGeometry().setFromPoints(pts);
+  }
+  tr.visible=S3.showPath && robotTrail.length>1;
+  update3DInfo();
+}
+function syncDyn3D(snap){
+  if(!three||!mapData) return;
+  if(three.chargerGroup){
+    if(mapData.charger){
+      const [x,z]=cellToWorld3D(mapData.charger.x,mapData.charger.y);
+      three.chargerGroup.position.set(x,.01,z); three.chargerGroup.visible=true;
+    } else three.chargerGroup.visible=false;
+  }
+  if(three.robotGroup){
+    if(mapData.robot){
+      const [x,z]=cellToWorld3D(mapData.robot.x,mapData.robot.y);
+      three.robotTarget.set(x,.01,z);
+      three.robotTargetRot=(MAP_FLIP_Y?-1:1)*(mapData.robot.a||0)*Math.PI/180;
+      three.robotGroup.visible=true;
+      if(snap){ three.robotGroup.position.copy(three.robotTarget); three.robotGroup.rotation.y=three.robotTargetRot; }
+    } else three.robotGroup.visible=false;
+  }
+  updateTrail3D();
+}
+function updateDyn3D(dt){
+  if(!three||!mapData||!three.robotGroup||!mapData.robot) return;
+  const rg=three.robotGroup, tgt=three.robotTarget;
+  const k=1-Math.exp(-Math.max(1,dt)*0.008);
+  rg.position.x+=(tgt.x-rg.position.x)*k; rg.position.z+=(tgt.z-rg.position.z)*k;
+  let dr=three.robotTargetRot-rg.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); rg.rotation.y+=dr*k;
+}
+function updateLabels3D(){
+  if(!three||!three.projVec) return;
+  const v=three.projVec, W=window.innerWidth, H=window.innerHeight;
+  for(const lb of labels3d){
+    v.set(lb.wx,.1,lb.wz).project(three.camera);
+    const vis=v.z>-1 && v.z<1 && v.x>-1.08 && v.x<1.08 && v.y>-1.08 && v.y<1.08;
+    lb.el.style.opacity=vis?'1':'0';
+    if(vis) lb.el.style.transform='translate('+((v.x*.5+.5)*W).toFixed(1)+'px,'+((-v.y*.5+.5)*H).toFixed(1)+'px) translate(-50%,-50%)';
+  }
+}
+
+// ---- camera / controls ----
+function defaultCam3D(top){
+  const d=mapDims3D(), aspect=Math.max(.25,window.innerWidth/Math.max(1,window.innerHeight));
+  const tanV=Math.tan(42*Math.PI/360);
+  if(top){
+    const r=Math.max((d.D*.5)/tanV,(d.W*.5)/(tanV*aspect))*1.12;
+    return {target:new THREE.Vector3(0,.25,0),position:new THREE.Vector3(0,r,.0001)};
+  }
+  const r=Math.max(d.max*1.28,(d.D*.5)/tanV*1.18,(d.W*.5)/(tanV*aspect)*1.15);
+  const tilt=48*Math.PI/180, az=.62, t=new THREE.Vector3(0,.35,0);
+  return {target:t,position:new THREE.Vector3(t.x+r*Math.sin(tilt)*Math.sin(az),t.y+r*Math.cos(tilt),t.z+r*Math.sin(tilt)*Math.cos(az))};
+}
+function animateCam3D(pos,target,dur){
+  if(!three) return;
+  camAnim3d={t0:performance.now(),dur:dur||520,p0:three.camera.position.clone(),p1:pos.clone(),t0v:three.controls.target.clone(),t1v:target.clone()};
+}
+function setCamPolar3D(deg){
+  if(!three) return;
+  const cam=three.camera, ctl=three.controls;
+  const off=cam.position.clone().sub(ctl.target), r=off.length()||1;
+  const az=Math.atan2(off.x,off.z), pol=Math.max(.012,deg*Math.PI/180);
+  cam.position.set(ctl.target.x+r*Math.sin(pol)*Math.sin(az), ctl.target.y+r*Math.cos(pol), ctl.target.z+r*Math.sin(pol)*Math.cos(az));
+  cam.lookAt(ctl.target); ctl.update();
+}
+function syncTiltUI3D(){
+  if(!three) return;
+  const off=three.camera.position.clone().sub(three.controls.target), r=off.length();
+  if(r<1e-4) return;
+  let deg=Math.round(Math.acos(Math.max(-1,Math.min(1,off.y/r)))*180/Math.PI);
+  deg=Math.max(0,Math.min(82,deg));
+  const sl=$('v3d-tilt'); if(sl && document.activeElement!==sl) sl.value=deg;
+  const vl=$('v3d-val-tilt'); if(vl) vl.textContent=deg+'°';
+}
+function setAutoRotate3D(on){
+  S3.autoRotate=on;
+  if(three){ three.controls.autoRotate=on; }
+  const b=$('v3d-play');
+  if(b){ b.textContent=on?'Пауза':'Пуск'; b.classList.toggle('paused3d',!on); }
+}
+function apply3DSettings(){
+  if(!three) return;
+  const hl=$('v3d-height'), ol=$('v3d-opacity'), tl=$('v3d-tilt');
+  if(hl) hl.value=S3.height;
+  if(ol) ol.value=S3.opacity;
+  $('v3d-val-height').textContent=S3.height.toFixed(2)+' м';
+  $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
+  if(three.wallMesh) three.wallMesh.scale.y=S3.height;
+  if(three.wallMat) three.wallMat.opacity=S3.opacity;
+  if(three.furnMesh) three.furnMesh.scale.y=Math.max(.22,S3.height*0.30);
+  if(three.furnMat) three.furnMat.opacity=Math.min(.8,S3.opacity+0.18);
+  if(three.furnMesh) three.furnMesh.visible=S3.showFurn;
+  if(three.gridLines) three.gridLines.visible=S3.showGrid;
+  if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1;
+  $('v3d-tg-path').checked=S3.showPath; $('v3d-tg-furn').checked=S3.showFurn; $('v3d-tg-grid').checked=S3.showGrid;
+  syncTiltUI3D();
+}
+
+// ---- init / open / close / loop ----
+function init3D(){
+  if(three) return true;
+  if(typeof THREE==='undefined' || !THREE.OrbitControls){
+    const n=$('v3d-note'); if(n) n.textContent='Three.js не загрузился: проверьте /vendor/three.min.js и /vendor/OrbitControls.js';
+    return false;
+  }
+  const ov=$('overlay3d');
+  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+  ov.insertBefore(renderer.domElement,ov.firstChild);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color('#0b0f19'); scene.fog=new THREE.FogExp2('#0b0f19',0.014);
+  const camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,0.1,300);
+  const ctl=new THREE.OrbitControls(camera,renderer.domElement);
+  ctl.enableDamping=true; ctl.dampingFactor=.06; ctl.maxPolarAngle=Math.PI/2-.08;
+  ctl.autoRotate=S3.autoRotate; ctl.autoRotateSpeed=.6;
+  ctl.target.set(0,.35,0);
+  scene.add(new THREE.AmbientLight('#94a3b8',.65));
+  scene.add(new THREE.HemisphereLight('#bae6fd','#1e293b',.55));
+  const dir=new THREE.DirectionalLight('#f8fafc',1.1);
+  dir.castShadow=true; dir.shadow.mapSize.width=2048; dir.shadow.mapSize.height=2048; dir.shadow.bias=-0.0005;
+  scene.add(dir); scene.add(dir.target);
+  const staticGroup=new THREE.Group(), dynGroup=new THREE.Group();
+  scene.add(staticGroup); scene.add(dynGroup);
+  const robotGroup=makeRobot3D(), chargerGroup=makeCharger3D();
+  robotGroup.visible=false; chargerGroup.visible=false;
+  dynGroup.add(robotGroup); dynGroup.add(chargerGroup);
+  three={renderer,scene,camera,controls:ctl,dir,staticGroup,dynGroup,robotGroup,chargerGroup,
+         robotTarget:new THREE.Vector3(),robotTargetRot:0,projVec:new THREE.Vector3(),raf:null,wired:false};
+  ctl.addEventListener('start',()=>{camAnim3d=null;});
+  ctl.addEventListener('change',syncTiltUI3D);
+  window.addEventListener('resize',resize3D);
+  bind3DControls();
+  return true;
+}
+function bind3DControls(){
+  if(!three||three.wired) return; three.wired=true;
+  $('v3d-exit').onclick=close3D;
+  $('v3d-play').onclick=()=>setAutoRotate3D(!S3.autoRotate);
+  $('v3d-reset').onclick=()=>{ if(!three) return; const c=defaultCam3D(false); animateCam3D(c.position,c.target,520); };
+  $('v3d-top').onclick=()=>{ if(!three) return; const c=defaultCam3D(true); animateCam3D(c.position,c.target,560); };
+  $('v3d-center').onclick=()=>{
+    if(!three||!mapData) return;
+    const d=mapDims3D(), t=new THREE.Vector3(0,.35,0);
+    if(mapData.robot){ const [x,z]=cellToWorld3D(mapData.robot.x,mapData.robot.y); t.set(x,.35,z); }
+    const off=three.camera.position.clone().sub(three.controls.target);
+    animateCam3D(t.clone().add(off),t,520);
+  };
+  $('v3d-height').addEventListener('input',e=>{
+    S3.height=parseFloat(e.target.value)||1.35;
+    $('v3d-val-height').textContent=S3.height.toFixed(2)+' м';
+    if(three.wallMesh) three.wallMesh.scale.y=S3.height;
+    if(three.furnMesh) three.furnMesh.scale.y=Math.max(.22,S3.height*0.30);
+  });
+  $('v3d-opacity').addEventListener('input',e=>{
+    S3.opacity=Math.max(.05,Math.min(.85,parseFloat(e.target.value)||.28));
+    $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
+    if(three.wallMat) three.wallMat.opacity=S3.opacity;
+    if(three.furnMat) three.furnMat.opacity=Math.min(.8,S3.opacity+0.18);
+  });
+  $('v3d-tilt').addEventListener('input',e=>{
+    const deg=parseFloat(e.target.value)||0;
+    $('v3d-val-tilt').textContent=Math.round(deg)+'°';
+    camAnim3d=null; setCamPolar3D(deg);
+  });
+  $('v3d-tg-path').addEventListener('change',e=>{ S3.showPath=e.target.checked; if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1; });
+  $('v3d-tg-furn').addEventListener('change',e=>{ S3.showFurn=e.target.checked; if(three.furnMesh) three.furnMesh.visible=S3.showFurn; });
+  $('v3d-tg-grid').addEventListener('change',e=>{ S3.showGrid=e.target.checked; if(three.gridLines) three.gridLines.visible=S3.showGrid; });
+  window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&overlay3dOpen) close3D(); });
+}
+function start3DLoop(){
+  if(!three||three.raf) return;
+  last3dTime=performance.now();
+  three.raf=requestAnimationFrame(loop3D);
+}
+function loop3D(now){
+  if(!three) return;
+  three.raf=null;
+  if(!overlay3dOpen) return;
+  three.raf=requestAnimationFrame(loop3D);
+  const dt=Math.min(60,Math.max(1,now-last3dTime)); last3dTime=now;
+  if(camAnim3d){
+    const k=Math.min(1,(now-camAnim3d.t0)/camAnim3d.dur);
+    const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    three.camera.position.lerpVectors(camAnim3d.p0,camAnim3d.p1,e);
+    three.controls.target.lerpVectors(camAnim3d.t0v,camAnim3d.t1v,e);
+    three.camera.lookAt(three.controls.target);
+    if(k>=1){ camAnim3d=null; three.controls.update(); }
+  } else {
+    three.controls.update();
+  }
+  updateDyn3D(dt);
+  updateLabels3D();
+  syncTiltUI3D();
+  three.renderer.render(three.scene,three.camera);
+}
+function resize3D(){
+  if(!three) return;
+  const w=window.innerWidth,h=window.innerHeight;
+  three.camera.aspect=w/Math.max(1,h); three.camera.updateProjectionMatrix();
+  three.renderer.setSize(w,h);
+}
+function open3D(){
+  if(!mapData){ alert('Карта ещё не загружена'); return; }
+  if(!init3D()) return;
+  overlay3dOpen=true;
+  if(location.hash!=='#3d') history.replaceState(null,'','#3d');
+  const ov=$('overlay3d'); ov.classList.remove('hidden'); ov.setAttribute('aria-hidden','false');
+  resize3D();
+  dims3dCache=null; static3dSig='';
+  const c=defaultCam3D(false);
+  three.camera.position.copy(c.position); three.controls.target.copy(c.target); three.camera.lookAt(c.target); three.controls.update();
+  rebuildStatic3D(true); syncDyn3D(true); apply3DSettings(); setAutoRotate3D(S3.autoRotate);
+  $('v3d-note').textContent='';
+  start3DLoop();
+}
+function close3D(){
+  overlay3dOpen=false; camAnim3d=null;
+  if(location.hash==='#3d') history.replaceState(null,'',location.pathname+location.search);
+  const ov=$('overlay3d'); ov.classList.add('hidden'); ov.setAttribute('aria-hidden','true');
+  if(three&&three.raf){ cancelAnimationFrame(three.raf); three.raf=null; }
+}
+function sync3DOnMapUpdate(){
+  if(!overlay3dOpen||!three){ static3dSig=''; return; }
+  rebuildStatic3D(false);
+  syncDyn3D(false);
+}
+$('btn3d').onclick=open3D;
 
 // ---- websocket ----
 let ws, closing=false;
