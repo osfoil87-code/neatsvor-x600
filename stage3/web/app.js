@@ -794,7 +794,8 @@ resizeCanvas();
 // ======================================================================
 // 3D-ДИОРАМА КАРТЫ (Three.js r128 + OrbitControls, локально /vendor)
 // ======================================================================
-const S3={height:1.35, opacity:0.28, autoRotate:true, showPath:true, showGrid:true};
+const S3={height:1.35, transparency:0.75, autoRotate:true, showPath:true, showGrid:true};
+let mapLabelAlpha=1;
 let mapMode='3d', modeApplied=false, settings3dOpen=false;
 try{ const _qv=new URLSearchParams(location.search).get('view'); if(location.hash==='#2d'||_qv==='2d') mapMode='2d'; }catch(_){}
 let three=null, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null;
@@ -959,7 +960,7 @@ function rebuildStatic3D(force){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(d.W,d.D),floorMat);
   floor.rotation.x=-Math.PI/2; floor.position.y=0.006; floor.receiveShadow=true; grp.add(floor);
   // base plate + border + grid
-  const base=new THREE.Mesh(new THREE.BoxGeometry(d.W+0.45,0.06,d.D+0.45),new THREE.MeshStandardMaterial({color:'#0c1322',roughness:.95,metalness:.05}));
+  const base=new THREE.Mesh(new THREE.BoxGeometry(d.W+0.45,0.06,d.D+0.45),new THREE.MeshStandardMaterial({color:'#0c1322',roughness:.95,metalness:.05,transparent:true}));
   base.position.y=-0.035; base.receiveShadow=true; grp.add(base);
   const bpts=[[-d.W/2,-d.D/2],[d.W/2,-d.D/2],[d.W/2,d.D/2],[-d.W/2,d.D/2],[-d.W/2,-d.D/2]].map(p=>new THREE.Vector3(p[0],0.012,p[1]));
   grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bpts),new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.22})));
@@ -990,7 +991,7 @@ function rebuildStatic3D(force){
     }
   }
   // walls (glass, gradient via vertex colors)
-  const wallMat=new THREE.MeshStandardMaterial({color:'#6f95ff',vertexColors:true,transparent:true,opacity:S3.opacity,roughness:.35,metalness:.15,side:THREE.DoubleSide,depthWrite:false});
+  const wallMat=new THREE.MeshStandardMaterial({color:'#6f95ff',vertexColors:true,transparent:true,opacity:1,roughness:.35,metalness:.15,side:THREE.DoubleSide,depthWrite:false});
   const wallMesh=makeInstanced3D(wallCells,wallMat,S);
   if(wallMesh){ wallMesh.scale.y=S3.height; wallMesh.renderOrder=2; grp.add(wallMesh); }
   three.wallMesh=wallMesh; three.wallMat=wallMat;
@@ -1039,6 +1040,7 @@ function rebuildStatic3D(force){
     three.dir.target.updateMatrixWorld();
   }
   three.stats={rooms:roomCounts.size,walls:wallCells.length/2,floor:floorCount};
+  applyMapTransparency();
   update3DInfo();
 }
 
@@ -1106,6 +1108,7 @@ function syncDyn3D(snap){
     } else three.robotGroup.visible=false;
   }
   updateTrail3D();
+  applyMapTransparency();
 }
 function updateDyn3D(dt){
   if(!three||!mapData||!three.robotGroup||!mapData.robot) return;
@@ -1122,7 +1125,7 @@ function updateLabels3D(){
   for(const lb of labels3d){
     v.set(lb.wx,.1,lb.wz).project(three.camera);
     const vis=v.z>-1 && v.z<1 && v.x>-1.08 && v.x<1.08 && v.y>-1.08 && v.y<1.08;
-    lb.el.style.opacity=vis?'1':'0';
+    lb.el.style.opacity=(vis && mapLabelAlpha>0.001)?String(mapLabelAlpha):'0';
     if(vis) lb.el.style.transform='translate('+((v.x*.5+.5)*W).toFixed(1)+'px,'+((-v.y*.5+.5)*H).toFixed(1)+'px) translate(-50%,-50%)';
   }
 }
@@ -1326,15 +1329,48 @@ function setAutoRotate3D(on){
   const b=$('v3d-play');
   if(b){ b.textContent=on?'Пауза':'Пуск'; b.classList.toggle('paused3d',!on); }
 }
+// ---- прозрачность всей 3D-карты (кроме робота): 0% — непрозрачно, 100% — только пылесос ----
+function tagMapMaterials(root){
+  if(!root) return;
+  root.traverse(o=>{
+    if(!o.material) return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of mats){
+      if(m.userData.baseOpacity==null) m.userData.baseOpacity=(typeof m.opacity==='number')?m.opacity:1;
+    }
+  });
+}
+function applyMapTransparency(){
+  if(!three) return;
+  const t=Math.max(0,Math.min(1,S3.transparency||0));
+  const f=1-t;
+  mapLabelAlpha=f;
+  for(const root of [three.staticGroup, three.chargerGroup, three.trailLine]){
+    if(!root) continue;
+    tagMapMaterials(root);
+    root.traverse(o=>{
+      if(!o.material) return;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      for(const m of mats){
+        if(m.userData.baseOpacity==null) m.userData.baseOpacity=(typeof m.opacity==='number')?m.opacity:1;
+        m.transparent=true;
+        m.opacity=m.userData.baseOpacity*f;
+        m.visible=f>0.001;
+      }
+    });
+  }
+  for(const lb of labels3d){ if(lb.el) lb.el.style.opacity=(f>0.001)?String(f):'0'; }
+}
 function apply3DSettings(){
   if(!three) return;
   const hl=$('v3d-height'), ol=$('v3d-opacity'), tl=$('v3d-tilt');
   if(hl) hl.value=S3.height;
-  if(ol) ol.value=S3.opacity;
+  const tPct=Math.round((S3.transparency||0)*100);
+  if(ol) ol.value=tPct;
   $('v3d-val-height').textContent=S3.height.toFixed(2)+' м';
-  $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
+  $('v3d-val-opacity').textContent=tPct+'%';
   if(three.wallMesh) three.wallMesh.scale.y=S3.height;
-  if(three.wallMat) three.wallMat.opacity=S3.opacity;
+  applyMapTransparency();
   if(three.gridLines) three.gridLines.visible=S3.showGrid;
   if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1;
   $('v3d-tg-path').checked=S3.showPath; $('v3d-tg-grid').checked=S3.showGrid;
@@ -1417,9 +1453,10 @@ function bind3DControls(){
     if(three.wallMesh) three.wallMesh.scale.y=S3.height;
   });
   $('v3d-opacity').addEventListener('input',e=>{
-    S3.opacity=Math.max(.05,Math.min(.85,parseFloat(e.target.value)||.28));
-    $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
-    if(three.wallMat) three.wallMat.opacity=S3.opacity;
+    const pct=Math.max(0,Math.min(100,parseFloat(e.target.value)||0));
+    S3.transparency=pct/100;
+    $('v3d-val-opacity').textContent=Math.round(pct)+'%';
+    applyMapTransparency();
   });
   $('v3d-tilt').addEventListener('input',e=>{
     const deg=parseFloat(e.target.value)||0;
