@@ -485,6 +485,29 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .lcars-status.is-error{color:var(--lc-red)}
  .lcars-status.is-engaged{color:var(--lc-amber)}
  .lcars-hint{margin-top:4px;font-size:10px;letter-spacing:.01em;color:#667085;text-align:center;line-height:1.35}
+ /* Рукоятка тяги: слева всасывание, справа мойка (по 3 положения) */
+ .throttle{position:relative;margin:4px auto 2px;max-width:246px;padding:7px 8px 4px;border:1px solid #1c465e;border-radius:14px;background:linear-gradient(180deg,rgba(8,20,32,.95),rgba(4,10,18,.98));box-shadow:inset 0 0 18px rgba(0,0,0,.6),0 0 14px rgba(50,214,255,.06);user-select:none;-webkit-tap-highlight-color:transparent}
+ .thr-head{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:3px}
+ .thr-cap{display:flex;flex-direction:column;gap:2px;padding:4px 7px;border-radius:8px;background:rgba(8,22,36,.55);border:1px solid rgba(50,214,255,.16);text-align:center}
+ .thr-cap span{font:700 9px/1.1 'Play',sans-serif;letter-spacing:.1em;color:#7ba3bf;text-transform:uppercase}
+ .thr-cap b{font:700 12px/1.2 'Play',sans-serif;letter-spacing:.04em;color:#9befff}
+ .thr-cap:last-child b{color:#ffcc99}
+ .thr-stage{position:relative;max-width:232px;margin:0 auto}
+ .thr-stage svg{display:block;width:100%;height:auto}
+ .thr-zone{position:absolute;top:0;bottom:0;width:50%;cursor:ns-resize;touch-action:none;outline:none;border-radius:12px}
+ .thr-zone-fan{left:0}
+ .thr-zone-tank{right:0}
+ .thr-zone.dragging{cursor:grabbing}
+ .thr-zone:focus-visible{box-shadow:inset 0 0 0 1px rgba(50,214,255,.6)}
+ .thr-tick{stroke:#4d6a80;stroke-width:2.4;stroke-linecap:round;transition:stroke .15s,filter .15s}
+ .thr-lbl{font:700 10px 'Share Tech Mono','Play',monospace;fill:#7d99ae;dominant-baseline:middle;letter-spacing:.04em;transition:fill .15s}
+ .thr-tick.active{stroke:#9befff;filter:drop-shadow(0 0 4px rgba(50,214,255,.9))}
+ .thr-lbl.active{fill:#e6fbff}
+ [id^="thrTankTick"].active{stroke:#ffcc99;filter:drop-shadow(0 0 4px rgba(255,204,153,.85))}
+ [id^="thrTankLbl"].active{fill:#ffe1b8}
+ .thr-handle{transition:transform .16s cubic-bezier(.22,.9,.32,1)}
+ .throttle.dragging .thr-handle{transition:none}
+ .thr-hint{margin-top:1px;font-size:9.5px;letter-spacing:.01em;color:#667085;text-align:center;line-height:1.3}
 </style></head><body>
 <header>
  <h1>Пульт пылесоса</h1>
@@ -573,17 +596,57 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  </div>
  <!-- RIGHT: modes + manual -->
  <div class="panel">
-   <h2>Всасывание <span class="tag">подбор</span></h2>
-   <div class="seg" id="fan">
-     <button class="btn" data-l="quiet" onclick="fan('quiet',this)">Тихий</button>
-     <button class="btn" data-l="normal" onclick="fan('normal',this)">Стандарт</button>
-     <button class="btn" data-l="strong" onclick="fan('strong',this)">Турбо</button>
-   </div>
-   <h2 style="margin-top:16px">Мойка <span class="tag">подбор</span></h2>
-   <div class="seg" id="tank">
-     <button class="btn" data-l="low" onclick="tank('low',this)">1</button>
-     <button class="btn" data-l="mid" onclick="tank('mid',this)">2</button>
-     <button class="btn" data-l="high" onclick="tank('high',this)">3</button>
+   <h2 style="margin-top:16px">Тяга <span class="tag">всасывание · мойка</span></h2>
+   <div class="throttle" id="throttle">
+     <div class="thr-head">
+       <div class="thr-cap"><span>ВСАСЫВАНИЕ</span><b id="thrFanVal">СТАНДАРТ</b></div>
+       <div class="thr-cap"><span>МОЙКА</span><b id="thrTankVal">2</b></div>
+     </div>
+     <div class="thr-stage">
+       <svg viewBox="0 0 260 172" aria-hidden="true">
+         <defs>
+           <linearGradient id="thrDrum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a394c"/><stop offset=".45" stop-color="#101923"/><stop offset="1" stop-color="#04070c"/></linearGradient>
+           <linearGradient id="thrBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2836"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+           <linearGradient id="thrSilver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7a8a"/><stop offset=".35" stop-color="#f2f8fd"/><stop offset=".65" stop-color="#a3b4c5"/><stop offset="1" stop-color="#596879"/></linearGradient>
+           <linearGradient id="thrGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b8096"/><stop offset=".32" stop-color="#263442"/><stop offset="1" stop-color="#0a1118"/></linearGradient>
+           <clipPath id="thrClip"><rect x="0" y="0" width="260" height="140"/></clipPath>
+         </defs>
+         <rect x="30" y="44" width="200" height="96" rx="34" fill="url(#thrDrum)" stroke="#3b5f7a" stroke-width="1.3"/>
+         <path d="M42 58 Q130 48 218 58" fill="none" stroke="rgba(170,230,255,.34)" stroke-width="1"/>
+         <rect x="54" y="58" width="152" height="68" rx="24" fill="rgba(8,20,32,.55)" stroke="rgba(120,205,245,.22)"/>
+         <rect x="119" y="49" width="22" height="4" rx="2" fill="#38bdf8" opacity=".55"/>
+         <line x1="90" y1="60" x2="90" y2="132" stroke="#2a5d7a" stroke-width="8" stroke-linecap="round"/>
+         <line x1="170" y1="60" x2="170" y2="132" stroke="#2a5d7a" stroke-width="8" stroke-linecap="round"/>
+         <g class="thr-ticks">
+           <line x1="60" y1="68" x2="48" y2="68" class="thr-tick" id="thrFanTick2"/><text x="42" y="71" text-anchor="end" class="thr-lbl" id="thrFanLbl2">3</text>
+           <line x1="60" y1="96" x2="48" y2="96" class="thr-tick" id="thrFanTick1"/><text x="42" y="99" text-anchor="end" class="thr-lbl" id="thrFanLbl1">2</text>
+           <line x1="60" y1="124" x2="48" y2="124" class="thr-tick" id="thrFanTick0"/><text x="42" y="127" text-anchor="end" class="thr-lbl" id="thrFanLbl0">1</text>
+           <line x1="200" y1="68" x2="212" y2="68" class="thr-tick" id="thrTankTick2"/><text x="218" y="71" text-anchor="start" class="thr-lbl" id="thrTankLbl2">3</text>
+           <line x1="200" y1="96" x2="212" y2="96" class="thr-tick" id="thrTankTick1"/><text x="218" y="99" text-anchor="start" class="thr-lbl" id="thrTankLbl1">2</text>
+           <line x1="200" y1="124" x2="212" y2="124" class="thr-tick" id="thrTankTick0"/><text x="218" y="127" text-anchor="start" class="thr-lbl" id="thrTankLbl0">1</text>
+         </g>
+         <g clip-path="url(#thrClip)">
+           <g id="thrFanHandle" class="thr-handle" transform="translate(0,0)">
+             <rect x="87" y="96" width="6" height="68" rx="3" fill="url(#thrSilver)"/>
+             <rect x="67" y="88.5" width="46" height="15" rx="7.5" fill="url(#thrGrip)" stroke="#8aa4bb" stroke-width="1"/>
+             <rect x="70" y="91" width="40" height="2" rx="1" fill="rgba(225,245,255,.55)"/>
+           </g>
+           <g id="thrTankHandle" class="thr-handle" transform="translate(0,0)">
+             <rect x="167" y="96" width="6" height="68" rx="3" fill="url(#thrSilver)"/>
+             <rect x="147" y="88.5" width="46" height="15" rx="7.5" fill="url(#thrGrip)" stroke="#8aa4bb" stroke-width="1"/>
+             <rect x="150" y="91" width="40" height="2" rx="1" fill="rgba(225,245,255,.55)"/>
+           </g>
+         </g>
+         <rect x="8" y="132" width="244" height="30" rx="8" fill="url(#thrBase)" stroke="#3b5f7a" stroke-width="1.2"/>
+         <rect x="20" y="137" width="46" height="5" rx="2.5" fill="#ff9e2c" opacity=".85"/>
+         <rect x="72" y="139" width="116" height="2" rx="1" fill="rgba(120,200,240,.32)"/>
+         <rect x="194" y="137" width="46" height="5" rx="2.5" fill="#5b7fa3" opacity=".8"/>
+         <circle cx="20" cy="151" r="2" fill="#6d8498"/><circle cx="240" cy="151" r="2" fill="#6d8498"/>
+       </svg>
+       <div class="thr-zone thr-zone-fan" id="thrZoneFan" role="slider" tabindex="0" aria-label="Всасывание" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="Средний"></div>
+       <div class="thr-zone thr-zone-tank" id="thrZoneTank" role="slider" tabindex="0" aria-label="Мойка" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="Средний"></div>
+     </div>
+     <div class="thr-hint">Тяните рукоятки или ↑ ↓ на выбранной стороне</div>
    </div>
    <h2 style="margin-top:16px">Ручное <span class="tag" id="manTag">режим выключен</span></h2>
    <div class="lcars-dpad-wrap">
@@ -631,9 +694,61 @@ function applyState(s){
 }
 async function post(body){const r=await fetch('/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
 async function cmd(a){log('cmd '+a+' …');const j=await post({action:a});log((j.ok?'ok ':'ERR ')+a+' '+JSON.stringify(j.sent||j.error));}
-async function fan(l,el){mark('fan',el);log('fan '+l);const j=await post({action:'fan',level:l});log(JSON.stringify(j.sent||j.error));}
-async function tank(l,el){mark('tank',el);log('tank '+l);const j=await post({action:'tank',level:l});log(JSON.stringify(j.sent||j.error));}
-function mark(grp,el){document.querySelectorAll('#'+grp+' .btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');}
+// ---- Рукоятка тяги: левая сторона = всасывание, правая = мойка (по 3 положения) ----
+const THROTTLE={
+  fan:{zone:'thrZoneFan',handle:'thrFanHandle',val:'thrFanVal',ticks:['thrFanTick0','thrFanTick1','thrFanTick2'],labels:['thrFanLbl0','thrFanLbl1','thrFanLbl2'],
+       idx:1,sent:1,ys:[124,96,68],levels:['quiet','normal','strong'],names:['ТИХИЙ','СТАНДАРТ','ТУРБО'],aria:['Низкий','Средний','Высокий']},
+  tank:{zone:'thrZoneTank',handle:'thrTankHandle',val:'thrTankVal',ticks:['thrTankTick0','thrTankTick1','thrTankTick2'],labels:['thrTankLbl0','thrTankLbl1','thrTankLbl2'],
+        idx:1,sent:1,ys:[124,96,68],levels:['low','mid','high'],names:['1','2','3'],aria:['Низкий','Средний','Высокий']}
+};
+function thrVisual(side){
+  const t=THROTTLE[side], y=t.ys[t.idx], base=t.ys[1];
+  $(t.handle).setAttribute('transform','translate(0,'+(y-base)+')');
+  $(t.val).textContent=t.names[t.idx];
+  t.ticks.forEach((id,i)=>$(id).classList.toggle('active',i===t.idx));
+  t.labels.forEach((id,i)=>$(id).classList.toggle('active',i===t.idx));
+  const z=$(t.zone); z.setAttribute('aria-valuenow',String(t.idx+1)); z.setAttribute('aria-valuetext',t.aria[t.idx]);
+}
+async function thrSend(side){
+  const t=THROTTLE[side], level=t.levels[t.idx], action=side==='fan'?'fan':'tank';
+  log(action+' '+level);
+  try{ const j=await post({action,level}); log(JSON.stringify(j.sent||j.error||j)); }
+  catch(_){ log('ERR '+action+' '+level); }
+}
+Object.keys(THROTTLE).forEach(side=>{
+  const t=THROTTLE[side], zone=$(t.zone), stage=zone.parentElement;
+  let dragId=null;
+  const idxFromEvent=e=>{
+    const r=stage.getBoundingClientRect();
+    const yv=Math.max(0,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)))*172;
+    let best=0,bd=1e9; for(let i=0;i<3;i++){ const dd=Math.abs(yv-t.ys[i]); if(dd<bd){bd=dd;best=i;} } return best;
+  };
+  const finish=e=>{
+    if(dragId!==e.pointerId) return;
+    dragId=null; zone.classList.remove('dragging'); $('throttle').classList.remove('dragging');
+    if(t.idx!==t.sent){ t.sent=t.idx; thrSend(side); }
+  };
+  zone.addEventListener('pointerdown',e=>{
+    e.preventDefault(); dragId=e.pointerId;
+    try{ zone.setPointerCapture(e.pointerId); }catch(_){}
+    zone.classList.add('dragging'); $('throttle').classList.add('dragging');
+    const idx=idxFromEvent(e); if(idx!==t.idx){ t.idx=idx; thrVisual(side); }
+  });
+  zone.addEventListener('pointermove',e=>{
+    if(dragId!==e.pointerId) return;
+    const idx=idxFromEvent(e); if(idx!==t.idx){ t.idx=idx; thrVisual(side); }
+  });
+  zone.addEventListener('pointerup',finish);
+  zone.addEventListener('pointercancel',finish);
+  zone.addEventListener('lostpointercapture',finish);
+  zone.addEventListener('keydown',e=>{
+    let d=0; if(e.key==='ArrowUp'||e.key==='ArrowRight') d=1; else if(e.key==='ArrowDown'||e.key==='ArrowLeft') d=-1; else return;
+    e.preventDefault(); e.stopPropagation();
+    const ni=Math.max(0,Math.min(2,t.idx+d));
+    if(ni!==t.idx){ t.idx=ni; thrVisual(side); if(ni!==t.sent){ t.sent=ni; thrSend(side); } }
+  });
+  thrVisual(side);
+});
 let manOn=false, manBusy=false, manHoldDir=null, manHoldSource=null, manHeldKeys={}, joyX=0, joyY=0;
 let audioCtx=null;
 const MAN_DIRS={fwd:'ВПЕРЁД',back:'НАЗАД',left:'ВЛЕВО',right:'ВПРАВО'};
@@ -751,6 +866,7 @@ const MAN_KEYS={ArrowUp:'fwd',KeyW:'fwd',ArrowDown:'back',KeyS:'back',ArrowLeft:
 window.addEventListener('keydown',e=>{
   const dir=MAN_KEYS[e.code]; if(!dir) return;
   const tag=(e.target&&e.target.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.target&&e.target.closest&&e.target.closest('#throttle')) return;
   if(!manOn){ if(!e.repeat){ lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); lcarsBeep(220,.15,'sawtooth'); } return; }
   if(e.repeat) return; e.preventDefault();
   manHeldKeys[e.code]=dir;
