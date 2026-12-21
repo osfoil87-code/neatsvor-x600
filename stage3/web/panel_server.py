@@ -378,6 +378,88 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  @media (max-width:640px){
    .card3d{left:8px;right:8px;bottom:8px;width:auto;max-width:none;padding:11px;gap:8px}
  }
+ /* ===== Тема «Консоль звездолёта»: тёмный корпус, янтарные рамки, циановые экраны ===== */
+ @font-face{font-family:'Play';font-style:normal;font-weight:400;font-display:swap;src:url('/vendor/fonts/play-cyrillic-400-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+ @font-face{font-family:'Play';font-style:normal;font-weight:400;font-display:swap;src:url('/vendor/fonts/play-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+ @font-face{font-family:'Play';font-style:normal;font-weight:700;font-display:swap;src:url('/vendor/fonts/play-cyrillic-700-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+ @font-face{font-family:'Play';font-style:normal;font-weight:700;font-display:swap;src:url('/vendor/fonts/play-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+ @font-face{font-family:'Share Tech Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/vendor/fonts/share-tech-mono-latin-400-normal.woff2') format('woff2')}
+ :root{--bg:#04080f;--panel:#0a1624;--line:#17364d;--txt:#d9efff;--muted:#7ba3bf;--accent:#ff9e2c;--ok:#37f5c4;--warn:#ff9e2c;--err:#ff5c4d;--amber:#ff9e2c;--amber2:#ffbe6b;--cyan:#32d6ff;--cyan2:#8be9ff;--deep:#07121f}
+ html{background:#04080f}
+ body{background:radial-gradient(900px 420px at 50% -10%,rgba(255,158,44,.10),transparent 60%),radial-gradient(1200px 700px at 82% 112%,rgba(18,150,190,.11),transparent 65%),linear-gradient(180deg,#050b13,#03070d);color:var(--txt);font-family:'Play',system-ui,Segoe UI,Arial,sans-serif;letter-spacing:.01em}
+ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.42;background-image:radial-gradient(rgba(140,220,255,.30) .7px,transparent .8px),radial-gradient(rgba(255,180,80,.20) .6px,transparent .8px);background-size:190px 150px,270px 230px;background-position:24px 34px,96px 76px}
+ header,.grid{position:relative;z-index:1}
+ header{height:56px;padding:0 18px;gap:14px;background:linear-gradient(180deg,rgba(12,25,38,.97),rgba(6,14,24,.97));border-bottom:1px solid rgba(255,158,44,.48);box-shadow:0 1px 0 rgba(50,214,255,.14),0 8px 24px rgba(0,0,0,.45)}
+ header::before{content:"";width:86px;height:24px;border-radius:999px;background:linear-gradient(90deg,#ff9e2c 0 36%,#0d2030 36% 44%,#32d6ff 44% 72%,#0b1825 72% 80%,#ffb347 80% 100%);box-shadow:0 0 14px rgba(255,158,44,.32),inset 0 0 6px rgba(0,0,0,.6);flex-shrink:0}
+ header h1{font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffd596;text-shadow:0 0 12px rgba(255,158,44,.5);white-space:nowrap}
+ .dot{width:9px;height:9px;background:var(--err);box-shadow:0 0 8px rgba(255,92,77,.7)}
+ .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+ header .sub{color:#86b3cf;font-size:12px}
+ #mac{font-family:'Share Tech Mono',ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#7fd9f6;border:1px solid rgba(50,214,255,.24);padding:3px 9px;border-radius:999px;background:rgba(7,24,38,.65)}
+ header #closeBtn{background:linear-gradient(180deg,#ff7164,#cf3b33)!important;border:1px solid #ff9c93!important;border-radius:999px!important;color:#fff!important;font-family:'Play';font-size:12px!important;letter-spacing:.04em;box-shadow:0 0 14px rgba(255,92,77,.25),inset 0 1px 0 rgba(255,255,255,.25)}
+ .grid{gap:12px;padding:12px;height:calc(100vh - 56px)}
+ .panel{position:relative;background:linear-gradient(180deg,rgba(10,24,39,.95),rgba(5,12,21,.97));border:1px solid #16384f;border-radius:16px;padding:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02),inset 0 0 28px rgba(12,120,160,.08),0 10px 26px rgba(0,0,0,.35);scrollbar-color:#1e5a77 #07121d}
+ .grid>.panel:not(.map){border-left:4px solid #d98a2c}
+ h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:var(--amber2);margin:0 0 10px;display:flex;align-items:center;gap:7px;text-shadow:0 0 10px rgba(255,158,44,.28)}
+ h2::before{content:"";display:inline-block;width:17px;height:8px;border-radius:999px;background:linear-gradient(90deg,#ff9e2c,#ffd08a);box-shadow:0 0 8px rgba(255,158,44,.5);flex-shrink:0}
+ h2 .tag{font-family:'Share Tech Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.04em;color:#6fd3ee;background:rgba(50,214,255,.08);border:1px solid rgba(50,214,255,.2);border-radius:999px;padding:2px 6px}
+ .sub{color:var(--muted);font-size:12px}
+ .stat{font-size:36px;font-weight:700;letter-spacing:.05em;color:#ecf9ff;text-transform:uppercase;line-height:1.12;margin:6px 0;text-shadow:0 0 16px rgba(50,214,255,.45)}
+ .bat{height:12px;background:#071622;border:1px solid #1c4a64;border-radius:4px;padding:2px;box-shadow:inset 0 0 8px rgba(0,0,0,.6);overflow:hidden;margin:8px 0}
+ .bat>i{height:100%;border-radius:2px;background:repeating-linear-gradient(90deg,#32d6ff 0 10px,#0f7ea0 10px 12px);box-shadow:0 0 10px rgba(50,214,255,.5)}
+ .btn{position:relative;width:100%;margin:8px 0;padding:11px 12px;border:1px solid rgba(53,214,255,.55);border-radius:10px;background:linear-gradient(180deg,#1cc4e6,#0b7c9b);color:#04141c;font-family:'Play';font-weight:700;font-size:14px;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 0 1px rgba(7,20,30,.8),0 0 14px rgba(44,200,240,.18),inset 0 1px 0 rgba(255,255,255,.3)}
+ .btn:hover{filter:brightness(1.08);box-shadow:0 0 0 1px rgba(7,20,30,.8),0 0 18px rgba(44,200,240,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+ .btn:active{transform:translateY(1px)}
+ .btn.sec{background:linear-gradient(180deg,#0d283b,#081826);color:#8be9ff;border-color:#1f5a78;box-shadow:inset 0 0 12px rgba(50,214,255,.08)}
+ .btn.warn{background:linear-gradient(180deg,#ffb347,#e98a16);color:#1b1002;border-color:#ffd28a}
+ .btn.err{background:linear-gradient(180deg,#ff6b5e,#c9342d);color:#fff;border-color:#ff9c93}
+ .btn:disabled{opacity:.45;filter:saturate(.6);cursor:default}
+ .seg .btn{margin:0;background:linear-gradient(180deg,#0d2233,#081724);color:#9cc9df;border:1px solid #1b465e;font-size:12px;padding:9px 6px;font-weight:700;box-shadow:none;text-shadow:none}
+ .seg .btn:hover{border-color:#32d6ff;color:#d6f7ff}
+ .seg .btn.active{background:linear-gradient(180deg,rgba(50,214,255,.26),rgba(20,120,160,.22));border-color:#32d6ff;color:#e6fbff;box-shadow:0 0 14px rgba(50,214,255,.25),inset 0 0 12px rgba(50,214,255,.14)}
+ .pad .btn{margin:0;font-size:18px;background:linear-gradient(180deg,#0d2233,#081724);color:#8be9ff;border:1px solid #1b465e;box-shadow:none}
+ .pad .btn:hover{border-color:var(--amber);color:#ffd596}
+ #log{font-family:'Share Tech Mono',ui-monospace,Consolas,monospace;font-size:11px;color:#79a9c4;border-top:1px dashed rgba(50,214,255,.16);padding-top:6px}
+ .tag{color:var(--warn)}
+ .panel.map{background:#040b13;border:1px solid #245a76;box-shadow:0 0 0 1px rgba(255,158,44,.22),0 0 24px rgba(0,170,220,.12),inset 0 0 0 1px rgba(50,214,255,.08);border-radius:16px}
+ .panel.map::before,.panel.map::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--amber);z-index:4;pointer-events:none;opacity:.85;filter:drop-shadow(0 0 4px rgba(255,158,44,.55))}
+ .panel.map::before{top:6px;left:6px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+ .panel.map::after{bottom:6px;right:6px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+ .mbtn{background:rgba(6,18,30,.88);color:#a9d8ec;border:1px solid #1b4a63;border-radius:999px;padding:6px 11px;font-family:'Play';font-size:11px;letter-spacing:.03em;box-shadow:inset 0 0 10px rgba(50,214,255,.05)}
+ .mbtn:hover{color:#fff;border-color:var(--amber);background:rgba(15,36,52,.95);box-shadow:0 0 12px rgba(255,158,44,.18)}
+ .mbtn.active{background:linear-gradient(180deg,#ffb347,#e98a16);border-color:#ffd28a;color:#1b1002}
+ .tiltbox input[type=range]{accent-color:var(--cyan)}
+ .map-status{color:#79a9c4;font-family:'Share Tech Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.02em}
+ .map-hint{color:#7db5cf}
+ .map3d{font-family:'Play',system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+ .map3d>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;outline:none;touch-action:none}
+ .glass-viewscreen{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(112deg,rgba(170,235,255,.095) 0%,rgba(170,235,255,.022) 13%,transparent 27%,transparent 76%,rgba(170,235,255,.045) 92%,transparent 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 50px rgba(0,5,12,.55),inset 0 0 0 1px rgba(150,230,255,.10);border-radius:12px;opacity:.95}
+ .glass3d{background:rgba(6,16,28,.80);border:1px solid rgba(50,214,255,.24);box-shadow:0 0 0 1px rgba(255,158,44,.18),0 18px 40px -15px rgba(0,0,0,.72),inset 0 0 22px rgba(20,140,180,.08)}
+ .card3d{border-radius:14px}
+ .cardhead3d h2{font-size:12px;font-weight:700;color:var(--amber2);margin:0;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:7px}
+ .cardhead3d h2::before{content:"";display:inline-block;width:14px;height:7px;border-radius:999px;background:var(--amber);box-shadow:0 0 8px rgba(255,158,44,.5)}
+ .cardhead3d p{font-size:11px;color:#7ba3bf;margin:4px 0 0}
+ .playbtn{background:linear-gradient(180deg,#ffb347,#e98a16);color:#1b1002;border:1px solid #ffd28a;border-radius:999px;padding:6px 13px;font-family:'Play';font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 0 14px rgba(255,158,44,.3),inset 0 1px 0 rgba(255,255,255,.3);white-space:nowrap}
+ .playbtn:hover{filter:brightness(1.08)}
+ .playbtn.paused3d{background:rgba(50,214,255,.12);color:#9be9ff;border:1px solid rgba(50,214,255,.35);box-shadow:none}
+ .sliders3d,.toggles3d,.info3d{border-top-color:rgba(50,214,255,.15)}
+ .sl3d .sllab span:first-child{color:#9cc9df}
+ .sl3d .sllab .val{color:var(--amber2);font-family:'Share Tech Mono',ui-monospace,monospace;font-weight:400}
+ .toggles3d label{color:#d2ebfa}
+ .map3d input[type=range]{background:rgba(28,86,116,.5)}
+ .map3d input[type=range]::-webkit-slider-thumb{background:#ffb347;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(255,158,44,.7)}
+ .map3d input[type=range]::-moz-range-thumb{background:#ffb347;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(255,158,44,.7)}
+ .track3d{background:rgba(30,80,105,.55);border:1px solid rgba(50,214,255,.18)}
+ .switch3d input:checked + .track3d{background:rgba(255,158,44,.85);border-color:rgba(255,208,138,.6)}
+ .thumb3d{background:#cfe9f7}
+ .info3d{color:#7fa8c2;font-size:10.5px}
+ .note3d{color:var(--amber2)}
+ /* встроенный тактический 2D-монитор (синхронизируется с 3D-камерой) */
+ .monitor2d{position:absolute;right:10px;bottom:10px;z-index:6;width:clamp(128px,31%,196px);padding:6px 7px 7px;border-radius:10px;background:linear-gradient(180deg,rgba(5,19,31,.93),rgba(3,10,18,.96));border:1px solid #1d627f;box-shadow:0 0 0 1px rgba(255,158,44,.32),0 0 16px rgba(40,200,245,.22),inset 0 0 16px rgba(0,130,180,.12);pointer-events:none;overflow:hidden}
+ .monitor2d::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(120,230,255,.04) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
+ .mon-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font:10px/1.2 'Share Tech Mono',ui-monospace,Consolas,monospace;color:var(--amber2);letter-spacing:.08em;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid rgba(255,158,44,.22);text-transform:uppercase;white-space:nowrap;position:relative;z-index:1}
+ .mon-head span:last-child{color:#7de5ff}
+ .monitor2d canvas{display:block;width:100%;height:auto;aspect-ratio:180/150;background:#04111c;border-radius:4px;box-shadow:inset 0 0 10px rgba(0,0,0,.8);outline:none;position:relative;z-index:1}
 </style></head><body>
 <header>
  <h1>Пульт пылесоса</h1>
@@ -407,7 +489,12 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <canvas id="mapCanvas" tabindex="0"></canvas>
    <div id="map3d" class="map3d">
      <div class="ov3d-glow"></div>
+     <div class="glass-viewscreen"></div>
      <div id="labels3d" class="labels3d"></div>
+     <div id="monitor2d" class="monitor2d" aria-hidden="true">
+       <div class="mon-head"><span>2D-КАРТА</span><span>СИНХРО</span></div>
+       <canvas id="miniMapCanvas" width="180" height="150"></canvas>
+     </div>
      <aside class="card3d glass3d" id="card3d">
        <div class="cardhead3d">
          <div><h2>Настройки диорамы</h2><p>Крутите сцену мышью или пальцем</p></div>
@@ -443,7 +530,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
        <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
        <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
        <label class="mbtn tiltbox" title="Наклон карты — третья ось (0° = вид сверху); также Alt+перетаскивание на карте">⟂ Наклон
-         <input type="range" id="tiltRange" min="0" max="70" step="1" value="0">
+         <input type="range" id="tiltRange" min="0" max="82" step="1" value="0">
          <span id="tiltVal">0°</span>
        </label>
        <button class="mbtn" id="btn3d" title="Вернуться к 3D-диораме">🧊 3D</button>
@@ -533,7 +620,7 @@ async function man(d){ if(!manOn && d!=='stop') return; await post({action:'manu
 const PAL={5:[70,170,100],13:[230,100,90],2:[90,120,210],9:[220,190,80],1:[150,150,160],6:[190,130,210],4:[90,205,205],3:[120,200,120],7:[200,160,120]};
 // (PAL — исходная палитра для справки; актуальные цвета/текстуры задаёт MAP_STYLE)
 const MAP_FLIP_Y=true;   // отразить карту сверху вниз (зеркало по вертикали)
-const TILT_MAX=70*Math.PI/180;   // третья ось: макс. наклон (рад), 0 = вид сверху
+const TILT_MAX=82*Math.PI/180;   // третья ось: макс. наклон (рад), 0 = вид сверху
 /* Сменный слой текстур: меняйте цвета/виды здесь, не трогая рендер. */
 const MAP_STYLE={
   layerScale: 8,                 // px на клетку в статическом offscreen-слое
@@ -613,6 +700,7 @@ function makeTextureTile(kind,colorHex,key){
 const cvEl=$('mapCanvas');
 let cw=1, ch=1;
 let view={cx:0,cy:0,scale:1,rot:0,tilt:0};
+let view2dShown=false;
 let fitScale=1, viewReady=false, anim=null, rafId=0;
 let mapData=null, staticLayer=null;
 let selRooms=new Set();
@@ -623,10 +711,11 @@ let pendZones=[], pendWalls=[], editHist=[];
 let pointers=new Map(), dragState=null, pinch=null;
 
 function cloneView(v){return {cx:v.cx,cy:v.cy,scale:v.scale,rot:v.rot,tilt:v.tilt||0};}
-function mapToScreen(v,x,y){
+function mapToScreen(v,x,y,ww,hh){
+  const W=ww||cw, H=hh||ch;
   const dx=x-v.cx; let dy=y-v.cy; const c=Math.cos(v.rot), s=Math.sin(v.rot), ct=Math.cos(v.tilt||0);
   if(MAP_FLIP_Y) dy=-dy;
-  return [cw/2 + (dx*c - dy*s)*v.scale, ch/2 - (dx*s + dy*c)*v.scale*ct];
+  return [W/2 + (dx*c - dy*s)*v.scale, H/2 - (dx*s + dy*c)*v.scale*ct];
 }
 function screenToMap(v,sx,sy){
   const ct=Math.max(0.05,Math.cos(v.tilt||0));
@@ -1399,6 +1488,57 @@ function updateLabels3D(){
   }
 }
 
+// ---- тактический 2D-монитор: 2D-карта, синхронная с камерой 3D-диорамы ----
+function drawTactical2D(){
+  if(!mapData||!staticLayer||!three) return;
+  const cv=$('miniMapCanvas'); if(!cv) return;
+  const mw=cv.clientWidth, mh=cv.clientHeight; if(mw<2||mh<2) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=Math.round(mw*dpr), H=Math.round(mh*dpr);
+  if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#04111c'; ctx.fillRect(0,0,mw,mh);
+  const off=three.camera.position.clone().sub(three.controls.target);
+  const r=off.length()||1;
+  const az=Math.atan2(off.x,off.z);
+  const polar=Math.acos(Math.max(-1,Math.min(1,off.y/r)));
+  const tilt=Math.max(0,Math.min(TILT_MAX,polar)), ct=Math.cos(tilt), rot=-az;
+  const w=mapData.w, h=mapData.h, pad=7, d=getDims3D();
+  // кадрируем 2D-карту по тем же границам, что и 3D-диораму (комнаты + стены), чтобы она заполняла монитор
+  const extX=Math.abs(d.cw*Math.cos(rot))+Math.abs(d.ch*Math.sin(rot));
+  const extY=(Math.abs(d.cw*Math.sin(rot))+Math.abs(d.ch*Math.cos(rot)))*ct;
+  const scale=Math.min((mw-2*pad)/Math.max(1,extX),(mh-2*pad)/Math.max(1,extY));
+  const v={cx:d.cx,cy:d.cy,scale,rot,tilt};
+  // слой 2D-карты (пол с текстурами + стены) с тем же поворотом/наклоном, что у 3D-камеры
+  ctx.save();
+  ctx.translate(mw/2,mh/2); ctx.scale(1,ct); ctx.rotate(-rot);
+  ctx.scale(scale, MAP_FLIP_Y ? -scale : scale); ctx.translate(-v.cx, -(h - v.cy));
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  const LS=staticLayer.width/w, syc=h-(d.y1+1);
+  ctx.drawImage(staticLayer, d.x0*LS, syc*LS, d.cw*LS, d.ch*LS, d.x0, syc, d.cw, d.ch);
+  ctx.restore();
+  const P=(x,y)=>mapToScreen(v,x,y,mw,mh);
+  const poly=(pts,fill,stroke,dash)=>{ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.strokeStyle=stroke;ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);};
+  const line=(l,stroke,dash,width)=>{ctx.setLineDash(dash||[]);const a=P(l[0],l[1]),b=P(l[2],l[3]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=stroke;ctx.lineWidth=width||1.6;ctx.stroke();ctx.setLineDash([]);};
+  if(robotTrail.length>1){
+    ctx.beginPath(); robotTrail.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});
+    ctx.strokeStyle='rgba(110,190,255,.6)'; ctx.lineWidth=1.2; ctx.lineJoin='round'; ctx.setLineDash([]); ctx.stroke();
+  }
+  if(mapData.forbidden) for(const pg of mapData.forbidden) poly(pg,'rgba(255,92,77,.22)','#ff6b5e');
+  if(mapData.walls) for(const l of mapData.walls) line(l,'#ffb347');
+  if(mapData.charger){const q=P(mapData.charger.x,mapData.charger.y);ctx.fillStyle='#37f5c4';ctx.fillRect(q[0]-2.5,q[1]-2.5,5,5);}
+  if(mapData.robot){
+    const q=P(mapData.robot.x,mapData.robot.y);
+    ctx.beginPath(); ctx.arc(q[0],q[1],3.2,0,Math.PI*2); ctx.fillStyle='#32d6ff'; ctx.fill();
+    ctx.lineWidth=1.2; ctx.strokeStyle='#e6fbff'; ctx.stroke();
+    const a=(mapData.robot.a||0)*Math.PI/180;
+    const q2=P(mapData.robot.x+Math.cos(a),mapData.robot.y+Math.sin(a));
+    let hx=q2[0]-q[0], hy=q2[1]-q[1]; const hl=Math.hypot(hx,hy)||1; hx/=hl; hy/=hl;
+    ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(q[0]+hx*6,q[1]+hy*6); ctx.strokeStyle='#e6fbff'; ctx.lineWidth=1.2; ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(50,214,255,.32)'; ctx.lineWidth=1; ctx.strokeRect(1.5,1.5,mw-3,mh-3);
+}
+
 // ---- camera / controls ----
 function defaultCam3D(top){
   const d=mapDims3D(); const [w3,h3]=size3D(); const aspect=Math.max(.25,w3/Math.max(1,h3));
@@ -1546,6 +1686,7 @@ function loop3D(now){
   updateLabels3D();
   syncTiltUI3D();
   three.renderer.render(three.scene,three.camera);
+  drawTactical2D();
 }
 function resize3D(){
   if(!three) return;
@@ -1576,7 +1717,14 @@ function setMapMode(mode){
   } else {
     camAnim3d=null;
     if(three&&three.raf){ cancelAnimationFrame(three.raf); three.raf=null; }
-    resizeCanvas();
+    if(!view2dShown){
+      view2dShown=true;
+      cw=Math.max(1,cvEl.clientWidth); ch=Math.max(1,cvEl.clientHeight);
+      fitScale=computeFitScale(); view=fitTarget(); viewReady=true;
+      updateMapStatus(); requestDraw();
+    } else {
+      resizeCanvas();
+    }
   }
 }
 function sync3DOnMapUpdate(){
