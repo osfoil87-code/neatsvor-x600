@@ -460,6 +460,31 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .mon-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font:10px/1.2 'Share Tech Mono',ui-monospace,Consolas,monospace;color:var(--amber2);letter-spacing:.08em;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid rgba(255,158,44,.22);text-transform:uppercase;white-space:nowrap;position:relative;z-index:1}
  .mon-head span:last-child{color:#7de5ff}
  .monitor2d canvas{display:block;width:100%;height:auto;aspect-ratio:180/150;background:#04111c;border-radius:4px;box-shadow:inset 0 0 10px rgba(0,0,0,.8);outline:none;position:relative;z-index:1}
+ /* LCARS-джойстик ручного пульта (центральная кнопка — включение/выход) */
+ .lcars-dpad-wrap{--lc-amber:#ff9900;--lc-peach:#ffcc99;--lc-blue:#99ccff;--lc-lav:#cc99cc;--lc-red:#cc6666;display:flex;flex-direction:column;align-items:center;width:100%;max-width:246px;margin:8px auto 2px;user-select:none;-webkit-tap-highlight-color:transparent}
+ .lcars-dpad-frame{position:relative;width:100%;max-width:224px;aspect-ratio:1/1;padding:12px;border-radius:30px;border:2px solid var(--lc-amber);background:#080b11;box-shadow:0 0 22px rgba(255,153,0,.16),inset 0 0 14px rgba(255,153,0,.06);display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:6px}
+ .lcars-tag{position:absolute;font:700 9px/1 'Share Tech Mono','Play',ui-monospace,monospace;letter-spacing:.12em;background:#050b13;padding:0 6px;white-space:nowrap}
+ .lcars-tag.top{top:-6px;left:24px;color:var(--lc-amber)}
+ .lcars-tag.bottom{bottom:-6px;right:24px;color:var(--lc-blue)}
+ .dpad-btn{border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;letter-spacing:.08em;color:#000;transition:transform .08s ease,filter .1s ease,background-color .1s ease,box-shadow .15s ease;outline:none;padding:0;min-width:0;min-height:0;font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none}
+ .dpad-btn:hover{filter:brightness(1.15)}
+ .dpad-btn:active,.dpad-btn.is-active{background-color:#fff!important;transform:scale(.95);box-shadow:0 0 14px rgba(255,255,255,.55)}
+ .dpad-btn svg{width:20px;height:20px;fill:#000;flex-shrink:0}
+ .dpad-btn span{font-size:9px;margin-top:1px;line-height:1}
+ .lcars-dpad-frame .btn-up{grid-column:2;grid-row:1;background:var(--lc-blue);border-radius:22px 22px 6px 6px}
+ .lcars-dpad-frame .btn-down{grid-column:2;grid-row:3;background:var(--lc-blue);border-radius:6px 6px 22px 22px}
+ .lcars-dpad-frame .btn-left{grid-column:1;grid-row:2;background:var(--lc-lav);border-radius:22px 6px 6px 22px}
+ .lcars-dpad-frame .btn-right{grid-column:3;grid-row:2;background:var(--lc-lav);border-radius:6px 22px 22px 6px}
+ .lcars-dpad-frame .btn-center{grid-column:2;grid-row:2;background:var(--lc-amber);border-radius:50%;border:3px solid #000;box-shadow:0 0 0 2px var(--lc-peach);font-size:10px;text-align:center;line-height:1.15}
+ .lcars-dpad-frame .btn-center span{font-size:10px;margin-top:0}
+ .lcars-dpad-frame .btn-center #lcarsCenterSub{font-size:8.5px;opacity:.8}
+ .lcars-dpad-frame .btn-center.is-engaged{background:var(--lc-red);box-shadow:0 0 16px rgba(204,102,102,.85),0 0 0 2px #fff;color:#000}
+ .lcars-dpad-frame .corner{display:flex;align-items:center;justify-content:center;font:700 9px/1 'Share Tech Mono','Play',ui-monospace,monospace;letter-spacing:.04em;color:#556070;border-radius:10px;border:1px solid #1e2430;background:rgba(255,255,255,.02);transition:color .15s ease,border-color .15s ease;min-width:0;overflow:hidden;white-space:nowrap}
+ .lcars-dpad-frame .corner.active-telemetry{color:var(--lc-peach);border-color:var(--lc-amber)}
+ .lcars-status{margin-top:11px;font:700 10.5px/1.3 'Share Tech Mono','Play',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--lc-blue);text-align:center;min-height:15px}
+ .lcars-status.is-error{color:var(--lc-red)}
+ .lcars-status.is-engaged{color:var(--lc-amber)}
+ .lcars-hint{margin-top:4px;font-size:10px;letter-spacing:.01em;color:#667085;text-align:center;line-height:1.35}
 </style></head><body>
 <header>
  <h1>Пульт пылесоса</h1>
@@ -561,11 +586,22 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
      <button class="btn" data-l="high" onclick="tank('high',this)">3</button>
    </div>
    <h2 style="margin-top:16px">Ручное <span class="tag" id="manTag">режим выключен</span></h2>
-   <button class="btn sec" id="manToggle" onclick="manToggle()">🎮 Включить режим пульта</button>
-   <div class="pad" id="manPad" style="opacity:.45;pointer-events:none">
-     <span></span><button class="btn" onpointerdown="man('fwd')" onpointerup="man('stop')" onpointerleave="man('stop')">▲</button><span></span>
-     <button class="btn" onpointerdown="man('left')" onpointerup="man('stop')" onpointerleave="man('stop')">◀</button><button class="btn" onclick="man('stop')">■</button><button class="btn" onpointerdown="man('right')" onpointerup="man('stop')" onpointerleave="man('stop')">▶</button>
-     <span></span><button class="btn" onpointerdown="man('back')" onpointerup="man('stop')" onpointerleave="man('stop')">▼</button><span></span>
+   <div class="lcars-dpad-wrap">
+     <div class="lcars-dpad-frame" id="lcarsDpad">
+       <div class="lcars-tag top">ПУЛЬТ 04</div>
+       <div class="lcars-tag bottom">ПЫЛЕСОС</div>
+       <div class="corner" id="lcarsTl">X:00</div>
+       <button class="dpad-btn btn-up" data-man="fwd" aria-label="Вперёд"><svg viewBox="0 0 24 24"><path d="M12 5l8 12H4z"/></svg><span>ВПЕРЁД</span></button>
+       <div class="corner" id="lcarsTr">Y:00</div>
+       <button class="dpad-btn btn-left" data-man="left" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M5 12l12-8v16z"/></svg><span>ВЛЕВО</span></button>
+       <button class="dpad-btn btn-center" id="lcarsCenter" aria-label="Включить/выключить ручной режим"><span id="lcarsCenterTop">РУЧНОЙ</span><span id="lcarsCenterSub">ВЫКЛ</span></button>
+       <button class="dpad-btn btn-right" data-man="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M19 12L7 20V4z"/></svg><span>ВПРАВО</span></button>
+       <div class="corner" id="lcarsBl">ПУЛЬТ</div>
+       <button class="dpad-btn btn-down" data-man="back" aria-label="Назад"><span>НАЗАД</span><svg viewBox="0 0 24 24"><path d="M12 19L4 7h16z"/></svg></button>
+       <div class="corner" id="lcarsBr">ОЖИД</div>
+     </div>
+     <div class="lcars-status" id="lcarsStatus">СИСТЕМА: ОЖИДАНИЕ</div>
+     <div class="lcars-hint">Нажмите РУЧНОЙ для включения · Стрелки / WASD</div>
    </div>
    <h2 style="margin-top:16px">Запретные зоны</h2>
    <div class="seg" style="grid-template-columns:1fr 1fr">
@@ -598,18 +634,138 @@ async function cmd(a){log('cmd '+a+' …');const j=await post({action:a});log((j
 async function fan(l,el){mark('fan',el);log('fan '+l);const j=await post({action:'fan',level:l});log(JSON.stringify(j.sent||j.error));}
 async function tank(l,el){mark('tank',el);log('tank '+l);const j=await post({action:'tank',level:l});log(JSON.stringify(j.sent||j.error));}
 function mark(grp,el){document.querySelectorAll('#'+grp+' .btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');}
-let manOn=false;
-async function manToggle(){
-  manOn=!manOn;
-  await post({action:'manual',dir: manOn?'enter':'exit'});
-  $('manToggle').textContent = manOn?'⏹ Выключить режим пульта':'🎮 Включить режим пульта';
-  $('manToggle').className = manOn?'btn err':'btn sec';
-  $('manTag').textContent = manOn?'режим ВКЛЮЧЁН':'режим выключен';
-  $('manPad').style.opacity = manOn?'1':'.45';
-  $('manPad').style.pointerEvents = manOn?'auto':'none';
-  log('manual '+(manOn?'enter (5)':'exit (6)'));
+let manOn=false, manBusy=false, manHoldDir=null, manHoldSource=null, manHeldKeys={}, joyX=0, joyY=0;
+let audioCtx=null;
+const MAN_DIRS={fwd:'ВПЕРЁД',back:'НАЗАД',left:'ВЛЕВО',right:'ВПРАВО'};
+const MAN_PITCH={fwd:987,back:659,left:784,right:880};
+function lcarsAudio(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    if(!audioCtx) audioCtx=new AC();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    return audioCtx;
+  }catch(_){ return null; }
 }
-async function man(d){ if(!manOn && d!=='stop') return; await post({action:'manual',dir:d}); log('manual '+d); }
+function lcarsBeep(freq=880,dur=.07,type='sine'){
+  try{
+    const ctx=lcarsAudio(); if(!ctx) return;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=type; osc.frequency.setValueAtTime(freq,ctx.currentTime);
+    gain.gain.setValueAtTime(.05,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime+dur);
+  }catch(_){}
+}
+function lcarsStatus(text,cls){
+  const el=$('lcarsStatus'); if(!el) return;
+  el.textContent=text; el.classList.remove('is-error','is-engaged'); if(cls) el.classList.add(cls);
+}
+function manCoord(n){ return (n<0?'-':'')+String(Math.abs(n)).padStart(2,'0'); }
+function lcarsTelemetry(dir){
+  if(dir==='fwd') joyY+=1; else if(dir==='back') joyY-=1; else if(dir==='left') joyX-=1; else if(dir==='right') joyX+=1;
+  $('lcarsTl').textContent='X:'+manCoord(joyX); $('lcarsTr').textContent='Y:'+manCoord(joyY);
+}
+function lcarsDpadUI(active){
+  const c=$('lcarsCenter'); if(!c) return;
+  c.classList.toggle('is-engaged',active);
+  $('lcarsCenterTop').textContent=active?'АКТИВЕН':'РУЧНОЙ';
+  $('lcarsCenterSub').textContent=active?'СТОП':'ВЫКЛ';
+  $('lcarsBr').textContent=active?'АКТИВ':'ОЖИД';
+  ['lcarsBr','lcarsTl','lcarsTr'].forEach(id=>$(id).classList.toggle('active-telemetry',active));
+  $('manTag').textContent=active?'режим ВКЛЮЧЁН':'режим выключен';
+  document.querySelectorAll('.lcars-dpad-frame [data-man]').forEach(b=>b.classList.remove('is-active'));
+}
+function lcarsClearHold(){
+  manHoldDir=null; manHoldSource=null; manHeldKeys={};
+  document.querySelectorAll('.lcars-dpad-frame [data-man]').forEach(b=>b.classList.remove('is-active'));
+}
+async function manSend(dir){
+  try{
+    const j=await post({action:'manual',dir});
+    if(j&&j.ok===false){ lcarsStatus('ОШИБКА КОМАНДЫ','is-error'); }
+    return j;
+  }catch(_){
+    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error'); lcarsBeep(220,.15,'sawtooth'); return null;
+  }
+}
+let manChain=Promise.resolve();
+function manQueue(dir){ manChain=manChain.then(()=>manSend(dir),()=>manSend(dir)); return manChain; }
+async function manToggle(){
+  if(manBusy) return; manBusy=true;
+  const next=!manOn;
+  try{
+    if(next){
+      await post({action:'manual',dir:'enter'});
+      manOn=true; lcarsDpadUI(true); lcarsStatus('РУЧНОЕ УПРАВЛЕНИЕ АКТИВНО','is-engaged'); lcarsBeep(1046,.12);
+      log('manual enter (5)');
+    }else{
+      lcarsClearHold();
+      try{ await post({action:'manual',dir:'stop'}); }catch(_){}
+      await post({action:'manual',dir:'exit'});
+      manOn=false; lcarsDpadUI(false); lcarsStatus('СИСТЕМА: ОЖИДАНИЕ',''); lcarsBeep(523,.12);
+      log('manual exit (6)');
+    }
+  }catch(_){
+    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error'); lcarsBeep(220,.15,'sawtooth');
+  }finally{ manBusy=false; }
+}
+function manPress(dir,source){
+  if(!manOn){
+    lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); lcarsBeep(220,.15,'sawtooth'); return;
+  }
+  if(manHoldSource===source && manHoldDir===dir) return;
+  manHoldDir=dir; manHoldSource=source;
+  document.querySelectorAll('.lcars-dpad-frame [data-man]').forEach(b=>b.classList.toggle('is-active',b.dataset.man===dir));
+  lcarsTelemetry(dir);
+  lcarsStatus('ДВИЖЕНИЕ: '+MAN_DIRS[dir],'is-engaged');
+  lcarsBeep(MAN_PITCH[dir]||800,.07);
+  manQueue(dir); log('manual '+dir);
+}
+function manRelease(source){
+  if(manHoldSource!==source) return;
+  manHoldDir=null; manHoldSource=null;
+  document.querySelectorAll('.lcars-dpad-frame [data-man]').forEach(b=>b.classList.remove('is-active'));
+  if(!manOn) return;
+  manQueue('stop'); log('manual stop');
+  lcarsStatus('РУЧНОЕ УПРАВЛЕНИЕ АКТИВНО','is-engaged');
+}
+// Кнопки-направления джойстика: удержание = едем, отпускание = стоп
+document.querySelectorAll('.lcars-dpad-frame [data-man]').forEach(btn=>{
+  const dir=btn.dataset.man;
+  btn.addEventListener('pointerdown',e=>{
+    e.preventDefault(); const src='ptr'+e.pointerId;
+    try{ btn.setPointerCapture(e.pointerId); }catch(_){}
+    manPress(dir,src);
+  });
+  const release=e=>manRelease('ptr'+e.pointerId);
+  btn.addEventListener('pointerup',release);
+  btn.addEventListener('pointercancel',release);
+  btn.addEventListener('lostpointercapture',release);
+  btn.addEventListener('pointerleave',release);
+});
+// Центральная кнопка джойстика — включение/выключение ручного режима (старая кнопка убрана)
+$('lcarsCenter').addEventListener('click',()=>manToggle());
+// Клавиатура: стрелки / WASD (работает при включённом ручном режиме)
+const MAN_KEYS={ArrowUp:'fwd',KeyW:'fwd',ArrowDown:'back',KeyS:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+window.addEventListener('keydown',e=>{
+  const dir=MAN_KEYS[e.code]; if(!dir) return;
+  const tag=(e.target&&e.target.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(!manOn){ if(!e.repeat){ lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); lcarsBeep(220,.15,'sawtooth'); } return; }
+  if(e.repeat) return; e.preventDefault();
+  manHeldKeys[e.code]=dir;
+  if(manHoldSource && manHoldSource.indexOf('ptr')===0) return;
+  manPress(dir,'kb');
+});
+window.addEventListener('keyup',e=>{
+  if(!MAN_KEYS[e.code]||!manHeldKeys[e.code]) return;
+  delete manHeldKeys[e.code];
+  if(manHoldSource!=='kb') return;
+  const rest=Object.values(manHeldKeys);
+  if(rest.length) manPress(rest[rest.length-1],'kb'); else manRelease('kb');
+});
+window.addEventListener('blur',()=>{ manHeldKeys={}; if(manHoldSource) manRelease(manHoldSource); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&manHoldSource){ manHeldKeys={}; manRelease(manHoldSource); } });
 
 /* ======================================================================
    КАРТА: интерактивный 2D-вьюпорт + текстуры + оверлей
