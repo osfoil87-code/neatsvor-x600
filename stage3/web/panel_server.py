@@ -467,7 +467,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
     <button class="pill3d" id="v3d-reset">Сброс вида</button>
     <button class="pill3d" id="v3d-top">Вид сверху</button>
     <button class="pill3d active3d" id="v3d-center" title="Центрировать на роботе">Центр</button>
-    <button class="pill3d exit3d" id="v3d-exit" title="Вернуться к 2D-пульту (Esc)">✕ 2D-пульт</button>
+    <button class="pill3d" id="v3d-exit" title="Перейти к панели управления и 2D-карте (Esc)">☰ 2D-пульт</button>
   </header>
   <aside class="card3d glass3d">
     <div class="cardhead3d">
@@ -490,7 +490,6 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
     </div>
     <div class="toggles3d">
       <label><span>Траектория уборки</span><span class="switch3d"><input id="v3d-tg-path" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
-      <label><span>Мебель (силуэты)</span><span class="switch3d"><input id="v3d-tg-furn" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
       <label><span>Сетка пола</span><span class="switch3d"><input id="v3d-tg-grid" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
     </div>
     <div id="v3d-info" class="info3d"></div>
@@ -794,8 +793,15 @@ function renderMap(m){
   const hint=$('mapHint'); if(hint) hint.style.display='none';
   updateMapStatus();
   requestDraw();
-  if(location.hash==='#3d' && !overlay3dOpen) open3D();
-  else sync3DOnMapUpdate();
+  let opened3d=false;
+  if(!startView3dDone){
+    startView3dDone=true;
+    const qView=new URLSearchParams(location.search).get('view');
+    const start2d=(location.hash==='#2d') || qView==='2d';
+    if(!start2d){ open3D(); opened3d=true; }
+  }
+  if(!opened3d && location.hash==='#3d' && !overlay3dOpen){ open3D(); opened3d=true; }
+  if(!opened3d) sync3DOnMapUpdate();
 }
 
 // ---- overlay drawing (each frame is cheap: cached layer transform + vector overlay) ----
@@ -1073,8 +1079,8 @@ resizeCanvas();
 // ======================================================================
 // 3D-ДИОРАМА КАРТЫ (Three.js r128 + OrbitControls, локально /vendor)
 // ======================================================================
-const S3={height:1.35, opacity:0.28, autoRotate:true, showPath:true, showFurn:true, showGrid:true};
-let three=null, overlay3dOpen=false, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null;
+const S3={height:1.35, opacity:0.28, autoRotate:true, showPath:true, showGrid:true};
+let three=null, overlay3dOpen=false, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null, startView3dDone=false;
 
 // 3D-сцена обрезается по занятой части карты (+ поля), чтобы диорама занимала кадр целиком
 function getDims3D(){
@@ -1113,12 +1119,12 @@ function roomNameForValue(v){
 function update3DInfo(){
   if(!three) return;
   const el=$('v3d-info'); if(!el||!mapData) return;
-  const st=three.stats||{rooms:0,walls:0,furn:0};
+  const st=three.stats||{rooms:0,walls:0};
   const trail=robotTrail.length;
-  el.textContent='Карта '+mapData.w+'×'+mapData.h+' · '+((mapData.res||5))+' см/клетка · комнат: '+st.rooms+' · стен: '+st.walls+' · силуэтов: '+st.furn+' · точек следа: '+trail;
+  el.textContent='Карта '+mapData.w+'×'+mapData.h+' · '+((mapData.res||5))+' см/клетка · комнат: '+st.rooms+' · стен: '+st.walls+' · точек следа: '+trail;
 }
 
-// ---- static 3D geometry: floor texture, walls, furniture, zones, labels ----
+// ---- static 3D geometry: floor texture, walls, zones, labels ----
 function dispose3DTree(obj){
   obj.traverse(o=>{
     if(o.geometry) try{o.geometry.dispose();}catch(_){}
@@ -1228,7 +1234,7 @@ function rebuildStatic3D(force){
   const gridLines=new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.075}));
   gridLines.visible=S3.showGrid; grp.add(gridLines); three.gridLines=gridLines;
   // classify cells
-  const wallCells=[], furnCells=[], roomCounts=new Map(); let floorCount=0;
+  const wallCells=[], roomCounts=new Map(); let floorCount=0;
   for(let gy=0;gy<h;gy++){
     for(let gx=0;gx<w;gx++){
       const v=g[gy*w+gx]; if(!v) continue;
@@ -1242,7 +1248,8 @@ function rebuildStatic3D(force){
         else if(gx<w-1 && isFloor(g[gy*w+gx+1])) adj=true;
         else if(gy>0 && isFloor(g[(gy-1)*w+gx])) adj=true;
         else if(gy<h-1 && isFloor(g[(gy+1)*w+gx])) adj=true;
-        if(adj) wallCells.push(gx,gy); else furnCells.push(gx,gy);
+        if(adj) wallCells.push(gx,gy);
+        // одиночные серые точки-«мусор», не примыкающие к комнатам, в 3D не отображаем
       }
     }
   }
@@ -1251,11 +1258,6 @@ function rebuildStatic3D(force){
   const wallMesh=makeInstanced3D(wallCells,wallMat,S);
   if(wallMesh){ wallMesh.scale.y=S3.height; wallMesh.renderOrder=2; grp.add(wallMesh); }
   three.wallMesh=wallMesh; three.wallMat=wallMat;
-  // furniture silhouettes (low blocks, not adjacent to floor)
-  const furnMat=new THREE.MeshStandardMaterial({color:'#94a3b8',vertexColors:true,transparent:true,opacity:Math.min(.8,S3.opacity+.18),roughness:.8,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
-  const furnMesh=makeInstanced3D(furnCells,furnMat,S);
-  if(furnMesh){ furnMesh.scale.y=Math.max(.22,S3.height*0.30); furnMesh.visible=S3.showFurn; furnMesh.renderOrder=1; grp.add(furnMesh); }
-  three.furnMesh=furnMesh; three.furnMat=furnMat;
   // forbidden zones: translucent red volumes + outline
   if(mapData.forbidden && mapData.forbidden.length){
     const fmat=new THREE.MeshStandardMaterial({color:'#ef4444',transparent:true,opacity:.22,roughness:.6,side:THREE.DoubleSide,depthWrite:false});
@@ -1300,7 +1302,7 @@ function rebuildStatic3D(force){
     sc.near=1; sc.far=Math.max(d.W,d.D)*4; sc.updateProjectionMatrix();
     three.dir.target.updateMatrixWorld();
   }
-  three.stats={rooms:roomCounts.size,walls:wallCells.length/2,furn:furnCells.length/2,floor:floorCount};
+  three.stats={rooms:roomCounts.size,walls:wallCells.length/2,floor:floorCount};
   update3DInfo();
 }
 
@@ -1427,12 +1429,9 @@ function apply3DSettings(){
   $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
   if(three.wallMesh) three.wallMesh.scale.y=S3.height;
   if(three.wallMat) three.wallMat.opacity=S3.opacity;
-  if(three.furnMesh) three.furnMesh.scale.y=Math.max(.22,S3.height*0.30);
-  if(three.furnMat) three.furnMat.opacity=Math.min(.8,S3.opacity+0.18);
-  if(three.furnMesh) three.furnMesh.visible=S3.showFurn;
   if(three.gridLines) three.gridLines.visible=S3.showGrid;
   if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1;
-  $('v3d-tg-path').checked=S3.showPath; $('v3d-tg-furn').checked=S3.showFurn; $('v3d-tg-grid').checked=S3.showGrid;
+  $('v3d-tg-path').checked=S3.showPath; $('v3d-tg-grid').checked=S3.showGrid;
   syncTiltUI3D();
 }
 
@@ -1491,13 +1490,11 @@ function bind3DControls(){
     S3.height=parseFloat(e.target.value)||1.35;
     $('v3d-val-height').textContent=S3.height.toFixed(2)+' м';
     if(three.wallMesh) three.wallMesh.scale.y=S3.height;
-    if(three.furnMesh) three.furnMesh.scale.y=Math.max(.22,S3.height*0.30);
   });
   $('v3d-opacity').addEventListener('input',e=>{
     S3.opacity=Math.max(.05,Math.min(.85,parseFloat(e.target.value)||.28));
     $('v3d-val-opacity').textContent=Math.round(S3.opacity*100)+'%';
     if(three.wallMat) three.wallMat.opacity=S3.opacity;
-    if(three.furnMat) three.furnMat.opacity=Math.min(.8,S3.opacity+0.18);
   });
   $('v3d-tilt').addEventListener('input',e=>{
     const deg=parseFloat(e.target.value)||0;
@@ -1505,7 +1502,6 @@ function bind3DControls(){
     camAnim3d=null; setCamPolar3D(deg);
   });
   $('v3d-tg-path').addEventListener('change',e=>{ S3.showPath=e.target.checked; if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1; });
-  $('v3d-tg-furn').addEventListener('change',e=>{ S3.showFurn=e.target.checked; if(three.furnMesh) three.furnMesh.visible=S3.showFurn; });
   $('v3d-tg-grid').addEventListener('change',e=>{ S3.showGrid=e.target.checked; if(three.gridLines) three.gridLines.visible=S3.showGrid; });
   window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&overlay3dOpen) close3D(); });
 }
