@@ -1,0 +1,198 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пульт пылесоса</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head><body>
+<header class="topbar">
+ <div class="brand-pill"><span class="lcars-elbow"></span><h1>ПУЛЬТ ПЫЛЕСОСА</h1></div>
+ <span class="sub bridge-tag">USS VACUUM · LCARS 47-01</span>
+ <button id="closeBtn" onclick="shutdownAll()" title="Остановить сервер и панель">✕ Закрыть сервер</button>
+</header>
+<div id="bridge">
+ <!-- ВЕРХ: панорамное видовое окно -->
+ <section id="viewscreen">
+  <div class="panel map mode3d" id="mapPanel">
+   <canvas id="mapCanvas" tabindex="0"></canvas>
+   <div id="map3d" class="map3d">
+    <div class="ov3d-glow"></div>
+    <div class="glass-viewscreen"></div>
+    <div id="labels3d" class="labels3d"></div>
+    <div id="monitor2d" class="monitor2d" aria-hidden="true">
+     <div class="mon-head"><span>2D-КАРТА</span><span>СИНХРО</span></div>
+     <canvas id="miniMapCanvas" width="180" height="150"></canvas>
+    </div>
+    <aside class="card3d glass3d" id="card3d">
+     <div class="cardhead3d">
+      <div><h2>Настройки диорамы</h2><p>Крутите сцену мышью или пальцем</p></div>
+      <button id="v3d-play" class="playbtn">Пауза</button>
+     </div>
+     <div class="sliders3d">
+      <div class="sl3d">
+       <div class="sllab"><span>Высота стен</span><span id="v3d-val-height" class="val">1.35 м</span></div>
+       <input id="v3d-height" type="range" min="0.15" max="2.6" step="0.05" value="1.35">
+      </div>
+      <div class="sl3d">
+       <div class="sllab"><span>Прозрачность стен</span><span id="v3d-val-opacity" class="val">28%</span></div>
+       <input id="v3d-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.28">
+      </div>
+      <div class="sl3d">
+       <div class="sllab"><span>Наклон</span><span id="v3d-val-tilt" class="val">48°</span></div>
+       <input id="v3d-tilt" type="range" min="0" max="82" step="1" value="48">
+      </div>
+     </div>
+     <div class="toggles3d">
+      <label><span>Траектория уборки</span><span class="switch3d"><input id="v3d-tg-path" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+      <label><span>Сетка пола</span><span class="switch3d"><input id="v3d-tg-grid" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+     </div>
+     <div id="v3d-info" class="info3d"></div>
+     <div id="v3d-note" class="note3d"></div>
+    </aside>
+   </div>
+   <div class="map-toolbar">
+    <span id="tb2d" class="tbgroup">
+     <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
+     <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот и наклон 0°">⬆ Вид сверху</button>
+     <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
+     <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
+     <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
+     <label class="mbtn tiltbox" title="Наклон карты — третья ось (0° = вид сверху); также Alt+перетаскивание на карте">⟂ Наклон
+      <input type="range" id="tiltRange" min="0" max="82" step="1" value="0">
+      <span id="tiltVal">0°</span>
+     </label>
+     <button class="mbtn" id="btn3d" title="Вернуться к 3D-диораме">🧊 3D</button>
+    </span>
+    <span id="tb3d" class="tbgroup">
+     <button class="mbtn" id="v3d-reset" title="Сброс камеры (вписать диораму в окно)">⤢ Сброс вида</button>
+     <button class="mbtn" id="v3d-top" title="Вид сверху">⬆ Вид сверху</button>
+     <button class="mbtn active" id="v3d-follow" title="Камера следует за роботом и его курсом">🧭 За роботом</button>
+     <button class="mbtn" id="v3d-center" title="Центрировать на роботе">◎ Центр</button>
+     <button class="mbtn" id="v3d-settingsBtn" title="Настройки диорамы: высота стен, прозрачность, наклон">⚙ Настройки</button>
+     <button class="mbtn" id="btn2d" title="Перейти на 2D-карту (рисование зон и комнат)">2D</button>
+    </span>
+   </div>
+   <div id="mapHint" class="map-hint sub">Карта: ждём данные… (стримится во время уборки)</div>
+   <div id="mapStatus" class="map-status"></div>
+  </div>
+  <!-- Лог на стекле видового экрана -->
+  <div id="glassLog" class="glass-screen">
+   <div class="log-head"><span>ЖУРНАЛ</span><span>LOCAL_BROKER</span></div>
+   <div id="log"></div>
+  </div>
+  <div class="cockpit-frame" aria-hidden="true"></div>
+ </section>
+
+ <!-- НИЗ: консоль -->
+ <section id="console">
+  <div class="console-module mod-status">
+   <h2>Статус <span class="tag">UNIT-01</span></h2>
+   <div class="stat" id="state">—</div>
+   <div class="status-row"><span class="sub">ПОЗЫВНОЙ</span><b class="status-val callsign">USS VACUUM · UNIT-01</b></div>
+   <div class="status-row"><span class="sub">СВЯЗЬ</span><b class="status-val"><span id="dot" class="dot"></span> <span id="conn" class="sub">нет связи</span></b></div>
+   <div class="status-row"><span class="sub">MAC</span><span class="sub" id="mac"></span></div>
+   <div class="status-row"><span class="sub">ЗАРЯД</span><b class="status-val" id="batt">—</b></div>
+   <div class="bat"><i id="batbar" style="width:0%"></i></div>
+   <h2 class="h2-tight">Управление</h2>
+   <button class="btn" onclick="cmd('start')">▶ Старт уборки</button>
+   <div class="row"><button class="btn warn" onclick="cmd('pause')">⏸ Пауза</button><button class="btn err" onclick="cmd('stop')">⏹ Стоп</button></div>
+   <button class="btn sec" onclick="cmd('dock')">⌂ На базу</button>
+  </div>
+
+  <div class="console-module mod-rooms">
+   <h2>Комнаты</h2>
+   <div id="rooms" class="sub">карта не загружена</div>
+   <button class="btn" id="roomBtn" onclick="roomClean()" disabled style="margin-top:3px">🧹 Убрать выбранные</button>
+   <div class="sub" style="font-size:10px;margin-top:1px">клик по комнате на карте (2D)</div>
+   <h2 style="margin-top:9px">Запретные зоны</h2>
+   <div class="seg" style="grid-template-columns:1fr 1fr">
+    <button class="btn" id="drawZone" onclick="setDraw('zone',this)">▭ Зона</button>
+    <button class="btn" id="drawWall" onclick="setDraw('wall',this)">／ Стена</button>
+   </div>
+   <div class="row"><button class="btn sec" onclick="undoEdit()">↶ Отмена</button><button class="btn" onclick="applyForbidden()">✓ Применить</button></div>
+   <button class="btn err" onclick="clearForbidden()">⌫ Очистить все зоны</button>
+   <div class="sub" id="zoneHint" style="font-size:10px">выберите «Зона» или «Стена» и нарисуйте на карте</div>
+  </div>
+
+  <div class="console-module mod-throttle">
+   <h2>Тяга <span class="tag">всасывание · мойка</span></h2>
+   <div class="throttle" id="throttle">
+    <div class="thr-head">
+     <div class="thr-cap"><span>ВСАСЫВАНИЕ</span><b id="thrFanVal">СТАНДАРТ</b></div>
+     <div class="thr-cap"><span>МОЙКА</span><b id="thrTankVal">2</b></div>
+    </div>
+    <div class="thr-stage">
+     <svg viewBox="0 0 260 172" aria-hidden="true">
+      <defs>
+       <linearGradient id="thrDrum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a394c"/><stop offset=".45" stop-color="#101923"/><stop offset="1" stop-color="#04070c"/></linearGradient>
+       <linearGradient id="thrBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2836"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+       <linearGradient id="thrSilver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7a8a"/><stop offset=".35" stop-color="#f2f8fd"/><stop offset=".65" stop-color="#a3b4c5"/><stop offset="1" stop-color="#596879"/></linearGradient>
+       <linearGradient id="thrGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b8096"/><stop offset=".32" stop-color="#263442"/><stop offset="1" stop-color="#0a1118"/></linearGradient>
+       <clipPath id="thrClip"><rect x="0" y="0" width="260" height="140"/></clipPath>
+      </defs>
+      <rect x="30" y="44" width="200" height="96" rx="34" fill="url(#thrDrum)" stroke="#3b5f7a" stroke-width="1.3"/>
+      <path d="M42 58 Q130 48 218 58" fill="none" stroke="rgba(170,230,255,.34)" stroke-width="1"/>
+      <rect x="54" y="58" width="152" height="68" rx="24" fill="rgba(8,20,32,.55)" stroke="rgba(120,205,245,.22)"/>
+      <rect x="119" y="49" width="22" height="4" rx="2" fill="#38bdf8" opacity=".55"/>
+      <line x1="90" y1="60" x2="90" y2="132" stroke="#2a5d7a" stroke-width="8" stroke-linecap="round"/>
+      <line x1="170" y1="60" x2="170" y2="132" stroke="#2a5d7a" stroke-width="8" stroke-linecap="round"/>
+      <g class="thr-ticks">
+       <line x1="60" y1="68" x2="48" y2="68" class="thr-tick" id="thrFanTick2"/><text x="42" y="71" text-anchor="end" class="thr-lbl" id="thrFanLbl2">3</text>
+       <line x1="60" y1="96" x2="48" y2="96" class="thr-tick" id="thrFanTick1"/><text x="42" y="99" text-anchor="end" class="thr-lbl" id="thrFanLbl1">2</text>
+       <line x1="60" y1="124" x2="48" y2="124" class="thr-tick" id="thrFanTick0"/><text x="42" y="127" text-anchor="end" class="thr-lbl" id="thrFanLbl0">1</text>
+       <line x1="200" y1="68" x2="212" y2="68" class="thr-tick" id="thrTankTick2"/><text x="218" y="71" text-anchor="start" class="thr-lbl" id="thrTankLbl2">3</text>
+       <line x1="200" y1="96" x2="212" y2="96" class="thr-tick" id="thrTankTick1"/><text x="218" y="99" text-anchor="start" class="thr-lbl" id="thrTankLbl1">2</text>
+       <line x1="200" y1="124" x2="212" y2="124" class="thr-tick" id="thrTankTick0"/><text x="218" y="127" text-anchor="start" class="thr-lbl" id="thrTankLbl0">1</text>
+      </g>
+      <g clip-path="url(#thrClip)">
+       <g id="thrFanHandle" class="thr-handle" transform="translate(0,0)">
+        <rect x="87" y="96" width="6" height="68" rx="3" fill="url(#thrSilver)"/>
+        <rect x="67" y="88.5" width="46" height="15" rx="7.5" fill="url(#thrGrip)" stroke="#8aa4bb" stroke-width="1"/>
+        <rect x="70" y="91" width="40" height="2" rx="1" fill="rgba(225,245,255,.55)"/>
+       </g>
+       <g id="thrTankHandle" class="thr-handle" transform="translate(0,0)">
+        <rect x="167" y="96" width="6" height="68" rx="3" fill="url(#thrSilver)"/>
+        <rect x="147" y="88.5" width="46" height="15" rx="7.5" fill="url(#thrGrip)" stroke="#8aa4bb" stroke-width="1"/>
+        <rect x="150" y="91" width="40" height="2" rx="1" fill="rgba(225,245,255,.55)"/>
+       </g>
+      </g>
+      <rect x="8" y="132" width="244" height="30" rx="8" fill="url(#thrBase)" stroke="#3b5f7a" stroke-width="1.2"/>
+      <rect x="20" y="137" width="46" height="5" rx="2.5" fill="#ff9e2c" opacity=".85"/>
+      <rect x="72" y="139" width="116" height="2" rx="1" fill="rgba(120,200,240,.32)"/>
+      <rect x="194" y="137" width="46" height="5" rx="2.5" fill="#5b7fa3" opacity=".8"/>
+      <circle cx="20" cy="151" r="2" fill="#6d8498"/><circle cx="240" cy="151" r="2" fill="#6d8498"/>
+     </svg>
+     <div class="thr-zone thr-zone-fan" id="thrZoneFan" role="slider" tabindex="0" aria-label="Всасывание" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="Средний"></div>
+     <div class="thr-zone thr-zone-tank" id="thrZoneTank" role="slider" tabindex="0" aria-label="Мойка" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="Средний"></div>
+    </div>
+    <div class="thr-hint">Тяните рукоятки или ↑ ↓ на выбранной стороне</div>
+   </div>
+  </div>
+
+  <div class="console-module mod-manual">
+   <h2>Ручное <span class="tag" id="manTag">режим выключен</span></h2>
+   <div class="stick-wrap" id="stickWrap">
+    <div class="stick-topline">
+     <span class="corner" id="lcarsTl">X:+00</span>
+     <span class="corner" id="lcarsBr">ОЖИД</span>
+     <span class="corner" id="lcarsTr">Y:+00</span>
+    </div>
+    <div class="stick-stage">
+     <div class="stick-base" id="stickBase" aria-label="Джойстик ручного управления">
+      <div class="stick-ring" aria-hidden="true"></div>
+      <button class="stick-dir sd-up" data-man="fwd" aria-label="Вперёд">ВПЕРЁД</button>
+      <button class="stick-dir sd-left" data-man="left" aria-label="Влево">ВЛЕВО</button>
+      <button class="stick-dir sd-right" data-man="right" aria-label="Вправо">ВПРАВО</button>
+      <button class="stick-dir sd-down" data-man="back" aria-label="Назад">НАЗАД</button>
+      <div class="stick-knob" id="stickKnob"><span>РУЧН.</span></div>
+     </div>
+     <button class="man-toggle" id="lcarsCenter" aria-label="Включить или выключить ручной режим"><span id="lcarsCenterTop">РУЧНОЙ</span><span id="lcarsCenterSub">ВЫКЛ</span></button>
+    </div>
+    <div class="lcars-status" id="lcarsStatus">СИСТЕМА: ОЖИДАНИЕ</div>
+    <div class="lcars-hint">Потяните стик · кнопки направлений · Стрелки / WASD</div>
+   </div>
+  </div>
+ </section>
+</div>
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/OrbitControls.js"></script>
+<script src="/assets/app.js"></script>
+</body></html>
