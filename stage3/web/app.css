@@ -322,3 +322,321 @@
    #viewscreen .map-toolbar .tiltbox{gap:3px}
  }
 
+
+/* ======================================================================
+   V3: ФИЗИЧЕСКАЯ КАБИНА ЗВЕЗДОЛЁТА (фонарь с рамами + наклонная консоль)
+   ====================================================================== */
+html,body{height:100%;overflow:hidden;background:#03060b}
+body{display:block!important;color:#dbe9f5}
+#cockpit{position:relative;width:100vw;height:100vh;display:grid;grid-template-rows:minmax(0,63%) minmax(0,37%);overflow:hidden;
+ background:radial-gradient(130% 100% at 50% 0%,#182430 0%,#0a1119 48%,#03070c 100%)}
+
+/* ---------- фонарь / рамы окон ---------- */
+#cockpit .canopy{position:relative;min-height:0;overflow:hidden;
+ background:
+  radial-gradient(120% 60% at 50% 0%,rgba(96,128,156,.28) 0%,rgba(30,42,55,.12) 42%,transparent 70%),
+  linear-gradient(180deg,#0b1219 0%,#1a2532 4%,#141e2a 9%,#0a1119 18%,#070c12 55%,#04080d 100%);
+ box-shadow:inset 0 -18px 36px rgba(0,0,0,.65)}
+#cockpit .canopy::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.75;
+ background:
+  linear-gradient(90deg,transparent 0 21.8%,rgba(150,190,225,.12) 22%,rgba(0,0,0,.55) 22.6%,transparent 23.2%),
+  linear-gradient(90deg,transparent 0 76.8%,rgba(0,0,0,.55) 77.4%,rgba(150,190,225,.12) 78%,transparent 78.2%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 64px)}
+#cockpit .canopy-plate{position:absolute;left:0;right:0;top:0;height:9%;z-index:3;pointer-events:none;
+ background:linear-gradient(180deg,#405064 0%,#222f3e 28%,#0d151f 72%,rgba(7,12,18,0) 100%);
+ clip-path:polygon(0 0,100% 0,100% 46%,78% 82%,22% 82%,0 46%);
+ box-shadow:inset 0 -1px 0 rgba(185,220,250,.28)}
+#cockpit header.topbar{position:absolute;top:0;left:0;right:0;height:32px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;
+ background:linear-gradient(180deg,rgba(8,14,21,.9),rgba(8,14,21,.25) 70%,transparent);border:0;box-shadow:none;z-index:30}
+#cockpit .brand-pill{gap:8px}
+#cockpit .lcars-elbow{width:38px;height:10px;border-radius:999px;background:linear-gradient(90deg,#ff9e2c 0 52%,#3fd8ff 52% 70%,#1a2836 70% 100%);box-shadow:0 0 10px rgba(255,158,44,.35)}
+#cockpit header.topbar h1{font:700 11px/1 'Play',sans-serif;letter-spacing:.22em;color:#d3e0ee;text-shadow:0 0 10px rgba(120,190,235,.3)}
+#cockpit .bridge-tag{font-size:10px;color:#7aa9c4}
+#cockpit header.topbar #closeBtn{margin-left:auto;padding:4px 10px!important;font:700 10px/1.2 'Share Tech Mono',monospace!important;letter-spacing:.06em;background:linear-gradient(180deg,#5b2426,#331215)!important;color:#ffd7d2!important;border:1px solid rgba(255,120,110,.4)!important;border-radius:6px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.5);cursor:pointer}
+
+.glass-window{position:absolute;z-index:4;background:linear-gradient(150deg,#66788c 0%,#344354 11%,#17222f 30%,#080d14 62%,#15202c 86%,#3a4a5c 100%);
+ filter:drop-shadow(0 16px 20px rgba(0,0,0,.7))}
+.glass-window::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+ background:linear-gradient(180deg,rgba(225,242,255,.26) 0%,rgba(225,242,255,.04) 9%,transparent 24%)}
+.win-inner{position:absolute;overflow:hidden;background:#03070d;z-index:1}
+
+.win-center{left:24.2%;top:1.8%;width:51.6%;height:94.5%;
+ clip-path:polygon(5% 0,95% 0,100% 8%,100% 92%,96% 100%,4% 100%,0 92%,0 8%)}
+.win-center .win-inner{inset:11px 13px 12px 13px;clip-path:polygon(5% 0,95% 0,100% 8%,100% 92%,96% 100%,4% 100%,0 92%,0 8%)}
+.win-left{left:0.9%;top:10.5%;width:23.3%;height:67%;
+ clip-path:polygon(3% 0,100% 5%,100% 90%,82% 100%,0 94%,0 7%);
+ transform:perspective(1500px) rotateY(7deg);transform-origin:left center;z-index:5}
+.win-left .win-inner{inset:10px 11px 12px 11px;clip-path:polygon(3% 0,100% 5%,100% 90%,82% 100%,0 94%,0 7%)}
+.win-right{right:0.9%;top:8.5%;width:23.3%;height:73%;
+ clip-path:polygon(0 5%,97% 0,100% 93%,18% 100%,0 90%);
+ transform:perspective(1500px) rotateY(-7deg);transform-origin:right center;z-index:5}
+.win-right .win-inner{inset:10px 11px 12px 11px;clip-path:polygon(0 5%,97% 0,100% 93%,18% 100%,0 90%)}
+
+/* звёздное небо в боковых окнах */
+.side-window{background:
+ radial-gradient(120% 90% at 18% 12%,rgba(26,72,112,.55),transparent 56%),
+ radial-gradient(90% 80% at 88% 84%,rgba(48,34,92,.42),transparent 62%),
+ linear-gradient(160deg,#06121e 0%,#02060c 55%,#040a12 100%)}
+.side-stars{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.9;
+ background:
+  radial-gradient(1.3px 1.3px at 10% 18%,#fff 50%,transparent 52%),
+  radial-gradient(1.1px 1.1px at 24% 42%,#cfe9ff 50%,transparent 52%),
+  radial-gradient(1.6px 1.6px at 37% 12%,#fff 50%,transparent 52%),
+  radial-gradient(1.1px 1.1px at 52% 30%,#bcd8ff 50%,transparent 52%),
+  radial-gradient(1.4px 1.4px at 68% 58%,#fff 50%,transparent 52%),
+  radial-gradient(1.1px 1.1px at 80% 20%,#ffe9c7 50%,transparent 52%),
+  radial-gradient(1.7px 1.7px at 90% 72%,#fff 50%,transparent 52%),
+  radial-gradient(1.1px 1.1px at 16% 76%,#d8ecff 50%,transparent 52%),
+  radial-gradient(1.2px 1.2px at 44% 86%,#fff 50%,transparent 52%),
+  radial-gradient(1.0px 1.0px at 60% 8%,#cfe6ff 50%,transparent 52%),
+  radial-gradient(1.2px 1.2px at 74% 90%,#fff 50%,transparent 52%),
+  radial-gradient(1.1px 1.1px at 6% 54%,#fff 50%,transparent 52%),
+  radial-gradient(1.0px 1.0px at 30% 64%,#fff 50%,transparent 52%),
+  radial-gradient(1.3px 1.3px at 86% 40%,#d6ebff 50%,transparent 52%),
+  radial-gradient(1.0px 1.0px at 56% 46%,#fff 50%,transparent 52%);
+ animation:starTwinkle 8s ease-in-out infinite alternate}
+.side-stars::after{content:"";position:absolute;inset:0;opacity:.75;
+ background:
+  radial-gradient(1px 1px at 8% 34%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 20% 12%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 33% 50%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 48% 74%,#d7ecff 50%,transparent 52%),
+  radial-gradient(1px 1px at 63% 24%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 77% 46%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 94% 14%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 14% 90%,#fff 50%,transparent 52%),
+  radial-gradient(1px 1px at 92% 88%,#ffe9c7 50%,transparent 52%)}
+@keyframes starTwinkle{from{opacity:.62}to{opacity:1}}
+.side-window::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+ background:
+  linear-gradient(112deg,rgba(180,230,255,.10) 0%,transparent 22%,transparent 70%,rgba(0,0,0,.32) 100%),
+  repeating-linear-gradient(0deg,rgba(120,220,255,.035) 0 1px,transparent 1px 3px),
+  radial-gradient(120% 100% at 50% 50%,transparent 55%,rgba(0,0,0,.5) 100%)}
+
+/* 2D-монитор на левом стекле */
+#cockpit .win-left .monitor2d{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;z-index:2;display:block;width:84%;margin:11% auto 0;padding:10px 11px 8px;border-radius:8px;
+ background:linear-gradient(160deg,rgba(10,40,62,.62),rgba(3,12,22,.72));
+ border:1px solid rgba(86,214,255,.75);
+ box-shadow:0 0 20px rgba(40,190,240,.35),0 0 0 1px rgba(4,14,24,.9),inset 0 0 26px rgba(20,140,190,.3);
+ transform:perspective(760px) rotateY(10deg) rotateX(1deg)}
+#cockpit .win-left .monitor2d::before{content:"";position:absolute;left:10px;right:10px;top:-6px;height:8px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,rgba(90,220,255,.35),rgba(90,220,255,0));pointer-events:none}
+#cockpit .win-left .monitor2d::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;
+ background:repeating-linear-gradient(0deg,rgba(120,230,255,.045) 0 1px,transparent 1px 3px),
+  linear-gradient(120deg,rgba(190,240,255,.14) 0%,transparent 28%,transparent 72%,rgba(0,0,0,.22) 100%)}
+#cockpit .win-left .monitor2d .mon-head{font:700 10px/1.2 'Share Tech Mono','Play',monospace;letter-spacing:.14em;color:#ffc56b;border-bottom:1px solid rgba(255,158,44,.3);padding-bottom:5px;margin-bottom:6px;text-shadow:0 0 8px rgba(255,170,60,.35)}
+#cockpit .win-left .monitor2d .mon-head span:last-child{color:#7de5ff}
+#cockpit .win-left .monitor2d canvas{display:block;width:100%;height:auto;aspect-ratio:180/150;background:#04111c;border:1px solid rgba(50,214,255,.28);border-radius:4px;box-shadow:inset 0 0 10px rgba(0,0,0,.85);outline:none;position:relative;z-index:1}
+#cockpit .win-left .mon-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font:700 8px/1 'Share Tech Mono','Play',monospace;letter-spacing:.14em;color:#6a9bb5;position:relative;z-index:2}
+#cockpit .win-left .mon-foot span:last-child{color:#ffb454}
+
+/* журнал на правом стекле */
+#cockpit #glassLog{position:absolute!important;inset:5% 5% 5% 5%!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;z-index:2;display:flex;flex-direction:column;padding:10px 11px 8px;border-radius:8px;
+ background:linear-gradient(150deg,rgba(9,20,33,.42),rgba(2,8,15,.52));
+ border:1px solid rgba(92,184,226,.3);border-left:2px solid rgba(255,158,44,.82);
+ box-shadow:inset 0 0 30px rgba(20,120,170,.15),0 0 22px rgba(0,170,220,.12);
+ transform:perspective(780px) rotateY(-10deg);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
+#cockpit #glassLog .log-head{font:700 10px/1.2 'Share Tech Mono','Play',monospace;letter-spacing:.1em;border-bottom:1px solid rgba(50,214,255,.26);padding-bottom:5px;margin-bottom:6px;color:#ffc56b}
+#cockpit #glassLog .log-head span:last-child{color:#7de5ff}
+#cockpit #glassLog #log{flex:1;min-height:0;overflow-y:auto;max-height:none;margin:0;padding:0 3px 0 0;border:0;font:10.5px/1.55 'Share Tech Mono','Play',monospace;color:#f2d5a2;white-space:pre-wrap;text-shadow:0 0 8px rgba(255,180,80,.25);scrollbar-width:thin;scrollbar-color:#1e5a77 transparent}
+#cockpit #glassLog .log-foot{display:flex;justify-content:space-between;margin-top:5px;padding-top:4px;border-top:1px solid rgba(50,214,255,.2);font:700 8px/1 'Share Tech Mono','Play',monospace;letter-spacing:.12em;color:#6fd0ea}
+
+/* силовые дуги и подоконник фонаря */
+.canopy-rib{position:absolute;z-index:6;pointer-events:none;background:linear-gradient(90deg,#070c12 0%,#3b4a5c 16%,#151f2a 44%,#070c12 72%,#283747 100%);box-shadow:0 0 18px rgba(0,0,0,.65)}
+.rib-left{left:22.6%;top:2.6%;width:2.1%;height:83%;clip-path:polygon(28% 0,80% 0,100% 100%,0 100%)}
+.rib-right{right:22.6%;top:2.6%;width:2.1%;height:83%;clip-path:polygon(20% 0,72% 0,100% 100%,0 100%)}
+.canopy-sill{position:absolute;left:0;right:0;bottom:0;height:5.4%;z-index:7;pointer-events:none;
+ background:linear-gradient(180deg,#364556 0%,#19232f 26%,#0a1119 72%,#05090e 100%);
+ border-top:1px solid rgba(155,198,232,.24);box-shadow:0 -8px 22px rgba(0,0,0,.55)}
+.canopy-sill::before{content:"";position:absolute;left:24%;right:24%;top:22%;height:2px;background:linear-gradient(90deg,transparent,rgba(80,200,240,.5),transparent)}
+
+/* ---------- центральное окно: 2D/3D карта ---------- */
+#cockpit #viewscreen{position:relative;inset:auto;width:100%;height:100%;min-height:0;overflow:hidden;background:#03060d;border:0;border-radius:0}
+#cockpit #viewscreen::after{content:"";position:absolute;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 34px rgba(0,130,180,.3),inset 0 0 0 1px rgba(130,220,255,.18)}
+#cockpit #viewscreen #mapPanel{position:absolute;inset:0;border:0!important;border-radius:0!important;background:#03060d!important;box-shadow:none!important}
+#cockpit #viewscreen #mapPanel::before,#cockpit #viewscreen #mapPanel::after{display:none!important}
+#cockpit #map3d{position:absolute;inset:0;background:#03060d}
+#cockpit .hud-callsign{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center;line-height:1.15;text-shadow:0 0 12px rgba(50,214,255,.85),0 0 28px rgba(50,214,255,.35)}
+#cockpit .hud-callsign b{display:block;font:700 13px/1.1 'Share Tech Mono','Play',monospace;letter-spacing:.16em;color:#eafcff}
+#cockpit .hud-callsign span{display:block;font:700 9px/1.35 'Share Tech Mono','Play',monospace;letter-spacing:.26em;color:#7de5ff}
+
+#cockpit #viewscreen .map-toolbar{top:8px;left:50%;right:auto;transform:translateX(-50%);justify-content:center;max-width:calc(100% - 16px);gap:4px;z-index:25;flex-wrap:wrap;row-gap:3px}
+#cockpit #viewscreen .map-toolbar .mbtn{padding:4px 7px;font-size:9.5px;line-height:1.1;background:rgba(5,16,27,.78);border:1px solid rgba(90,180,220,.3);color:#a9d8ee;border-radius:6px;letter-spacing:.02em;box-shadow:inset 0 1px 0 rgba(160,220,255,.1),0 2px 5px rgba(0,0,0,.4);text-shadow:none}
+#cockpit #viewscreen .map-toolbar .mbtn:hover{background:rgba(12,34,54,.92);color:#e6fbff}
+#cockpit #viewscreen .map-toolbar .mbtn.active{background:linear-gradient(180deg,#ffb85c,#ff9e2c);color:#08111a;border-color:rgba(255,210,150,.85);font-weight:700}
+#cockpit #viewscreen .map-toolbar #tiltRange{width:64px}
+#cockpit .map-hint{position:absolute;left:12px;right:12px;bottom:24px;text-align:center;font-size:9px;color:#6f93ab;z-index:8;pointer-events:none;text-shadow:0 1px 3px #000}
+#cockpit .map-status{position:absolute;left:12px;right:12px;bottom:7px;text-align:center;font-size:8px;color:#486a82;z-index:8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#cockpit .card3d{left:10px;bottom:10px;width:min(268px,76%);max-height:calc(100% - 56px);overflow:auto;z-index:14}
+
+/* ---------- нижняя физическая консоль ---------- */
+#cockpit #console{position:relative;display:grid;grid-template-columns:1.07fr 1.05fr .9fr 1.05fr;gap:11px;padding:18px 16px 11px;min-height:0;overflow:visible;z-index:12;
+ background:linear-gradient(180deg,#1c2835 0%,#0f1822 5%,#070d14 30%,#04080d 100%);
+ border-top:1px solid rgba(140,185,225,.26);
+ box-shadow:inset 0 1px 0 rgba(210,235,255,.22),inset 0 20px 36px rgba(0,0,0,.55),0 -12px 30px rgba(0,0,0,.55)}
+#cockpit #console::before{content:"";position:absolute;left:0;right:0;top:-12px;height:15px;z-index:4;pointer-events:none;
+ background:linear-gradient(180deg,#506276 0%,#2a3847 34%,#111a24 74%,#060a0f 100%);
+ clip-path:polygon(0 100%,1.4% 8%,98.6% 8%,100% 100%);box-shadow:0 -3px 12px rgba(0,0,0,.55)}
+#cockpit #console::after{content:"";position:absolute;left:34%;right:34%;bottom:0;height:42px;z-index:0;pointer-events:none;
+ background:radial-gradient(60% 100% at 50% 100%,rgba(0,0,0,.85),rgba(0,0,0,0) 72%)}
+#cockpit #console .console-module{position:relative;z-index:2;min-height:0;overflow:auto;padding:11px 12px 9px;border-radius:13px 13px 18px 18px;
+ background:linear-gradient(180deg,#1c2937 0%,#101925 9%,#070c13 55%,#04080e 100%);
+ border:1px solid #2b3b4d;
+ box-shadow:inset 0 1px 0 rgba(185,222,255,.22),inset 0 0 0 1px rgba(255,255,255,.02),inset 0 0 28px rgba(0,0,0,.62),0 10px 20px rgba(0,0,0,.55);
+ scrollbar-width:thin;scrollbar-color:#22475f #050a10}
+#cockpit #console .console-module::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:1px;background:linear-gradient(90deg,transparent,rgba(110,200,240,.42),transparent);pointer-events:none}
+#cockpit .mod-status{transform:perspective(1600px) rotateY(6deg);transform-origin:left center}
+#cockpit .mod-rooms{transform:perspective(1600px) rotateY(2deg)}
+#cockpit .mod-throttle{transform:perspective(1600px) rotateY(-2deg)}
+#cockpit .mod-manual{transform:perspective(1600px) rotateY(-6deg);transform-origin:right center}
+#cockpit #console .console-module h2{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:0!important;font:700 10px/1.2 'Share Tech Mono','Play',monospace!important;letter-spacing:.15em;color:#ffb454!important;background:none!important;border:0!important;border-radius:0!important;text-shadow:0 0 10px rgba(255,150,40,.35);box-shadow:none!important}
+#cockpit #console .console-module h2 .tag{font:700 8.5px/1 'Share Tech Mono','Play',monospace;letter-spacing:.07em;color:#7de5ff;opacity:.9;text-transform:lowercase;background:rgba(20,80,110,.35);border:1px solid rgba(80,190,230,.25);border-radius:4px;padding:2px 4px;text-shadow:none}
+#cockpit #console .console-module .h2-tight{margin-top:7px!important}
+.pod-leds{margin-left:auto;display:inline-flex;gap:3px;flex:0 0 auto}
+.pod-leds i{width:5px;height:5px;border-radius:50%;background:#39d5c8;box-shadow:0 0 6px rgba(57,213,200,.85)}
+.pod-leds i:nth-child(2){background:#ffb347;box-shadow:0 0 6px rgba(255,160,50,.85)}
+.pod-leds i:nth-child(3){background:#5aa9ff;box-shadow:0 0 6px rgba(90,169,255,.85)}
+
+/* статус */
+.mod-status .status-top{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:center;margin-bottom:3px}
+.mod-status .stat{font:700 23px/1.05 'Play',sans-serif!important;letter-spacing:.05em;color:#ffc35f!important;text-shadow:0 0 14px rgba(255,160,40,.45);margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-battline{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.status-battline .sub{font-size:9.5px;letter-spacing:.1em}
+.status-battline #batt{font-size:17px;color:#ffd27f!important;text-shadow:0 0 10px rgba(255,170,60,.4)}
+#cockpit .mod-status .bat{margin:3px 0 5px;height:13px;padding:2px;border-radius:4px;background:#08111a;border:1px solid #3a4a5c;box-shadow:inset 0 0 8px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
+#cockpit .mod-status .bat i{display:block;height:100%;border-radius:2px;background:repeating-linear-gradient(90deg,#ffc24a 0 14px,#5b3d12 14px 17px);box-shadow:0 0 12px rgba(255,170,40,.6);transition:width .35s ease}
+.status-gauge{display:flex;flex-direction:column;align-items:center;gap:3px}
+.status-gauge>span{font:700 8px/1 'Share Tech Mono','Play',monospace;letter-spacing:.16em;color:#7fa6c0}
+.gauge-dial{position:relative;width:62px;height:62px;border-radius:50%;background:conic-gradient(from 210deg,#2d6f8c 0 12%,#0a1622 12% 100%);border:2px solid #41566b;box-shadow:inset 0 0 12px #000,0 0 12px rgba(40,170,220,.18),0 0 0 3px #0a121b,0 0 0 4px #2a3948}
+.gauge-dial::before{content:"";position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 215deg,#1b3c52 0 62%,#08121b 62% 100%);border:1px solid rgba(110,190,230,.25)}
+.gauge-dial i{position:absolute;left:50%;top:50%;width:2px;height:23px;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(38deg);background:linear-gradient(180deg,#ffcf75,#ff8f2e);border-radius:2px;box-shadow:0 0 6px rgba(255,160,50,.8);z-index:1}
+.mod-status .status-row{padding:2px 0;font-size:9.5px;border-bottom:1px dashed rgba(50,214,255,.12)}
+.status-val{font-size:10.5px}
+
+/* кнопки-клавиши на консоли */
+#cockpit #console .console-module .btn{padding:5px 7px;margin:2px 0;font-size:11px;min-height:25px;border-radius:7px;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 3px 0 rgba(0,0,0,.45),0 6px 10px rgba(0,0,0,.28);text-shadow:0 1px 1px rgba(0,0,0,.5);transition:transform .06s,filter .1s,box-shadow .1s}
+#cockpit #console .console-module .btn:hover{filter:brightness(1.12)}
+#cockpit #console .console-module .btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 rgba(0,0,0,.45)}
+#cockpit #console .console-module .row .btn{margin:2px 0}
+#cockpit #console .console-module .seg{gap:5px;margin:2px 0}
+#cockpit #console .console-module .seg .btn{padding:5px 4px;font-size:10.5px;margin:0}
+#rooms .btn{padding:4px 6px!important;margin:2px 0!important;font-size:11px!important;min-height:23px!important}
+.room-tip{font-size:9px;margin-top:1px;opacity:.75}
+#zoneHint{font-size:9px;margin-top:2px;line-height:1.25;opacity:.8}
+
+/* тяга */
+#cockpit .mod-throttle{display:flex;flex-direction:column;overflow:hidden}
+#cockpit .mod-throttle .throttle{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:100%;width:100%;margin:0;padding:7px 8px 5px;border:1px solid #2a3d50;border-radius:10px;background:linear-gradient(180deg,#101c29,#060b12);box-shadow:inset 0 0 22px rgba(0,0,0,.75),inset 0 1px 0 rgba(160,210,250,.12)}
+#cockpit .mod-throttle .thr-cap{background:linear-gradient(180deg,rgba(20,44,66,.65),rgba(6,14,24,.6));border:1px solid rgba(100,180,220,.22);box-shadow:inset 0 0 10px rgba(0,0,0,.4)}
+#cockpit .mod-throttle .thr-stage{max-width:214px;margin:2px auto 0;width:100%}
+#cockpit .mod-throttle .thr-hint{font-size:9px;margin-top:2px}
+
+/* ручной стик */
+#cockpit .mod-manual .stick-wrap{gap:4px;max-width:100%}
+#cockpit .stick-stage{gap:10px}
+#cockpit .stick-base{width:146px;height:146px;flex:0 0 146px;border-width:3px;border-color:#6c8196;background:radial-gradient(circle at 50% 36%,#2d3e50 0%,#101a25 52%,#04080e 100%);box-shadow:0 0 0 2px #0c131b,0 0 0 4px #2e3e50,0 10px 18px rgba(0,0,0,.6),inset 0 0 26px rgba(0,0,0,.82),inset 0 8px 14px rgba(120,180,220,.09)}
+#cockpit .stick-base::before{content:"";position:absolute;left:50%;top:50%;width:126px;height:126px;margin:-63px 0 0 -63px;border-radius:50%;border:1px solid rgba(120,190,230,.18);pointer-events:none}
+#cockpit .stick-ring{border-color:rgba(120,190,230,.24)}
+#cockpit .stick-knob{width:58px;height:58px;margin:-29px 0 0 -29px;background:radial-gradient(circle at 36% 28%,#ffffff 0%,#d7e3ee 22%,#7e93a8 52%,#263545 82%,#0c141d 100%);border:2px solid #0b121a;box-shadow:0 6px 14px rgba(0,0,0,.7),0 0 0 1px rgba(190,230,255,.45),0 0 18px rgba(50,214,255,.18),inset 0 -5px 10px rgba(0,0,0,.35)}
+#cockpit .stick-knob::after{content:"";position:absolute;inset:11px;border-radius:50%;border:1px solid rgba(16,32,46,.28);background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.55),rgba(120,160,195,.15));pointer-events:none}
+#cockpit .stick-knob span{position:relative;z-index:1;font-size:7.5px;color:#0d1c29}
+#cockpit .stick-side{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+#cockpit .man-toggle{width:56px;height:56px;border-width:2px;box-shadow:0 0 0 2px #ffcc99,0 0 14px rgba(255,153,0,.3),0 4px 0 rgba(0,0,0,.45);background:linear-gradient(180deg,#ffb95c,#ff9e2c)}
+#cockpit .man-toggle.is-engaged{background:linear-gradient(180deg,#ff7a6e,#cc4a44);box-shadow:0 0 16px rgba(255,100,90,.8),0 0 0 2px #fff,0 4px 0 rgba(0,0,0,.45)}
+.mini-panel{display:grid;grid-template-columns:repeat(2,17px);gap:4px;padding:5px 4px;border-radius:6px;background:#09111a;border:1px solid #2b3b4c;box-shadow:inset 0 0 8px #000}
+.mini-panel i{display:block;height:10px;border-radius:3px;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 rgba(0,0,0,.5)}
+.mini-panel .mp-a{background:#ff9e2c}.mini-panel .mp-b{background:#2aa9cc}.mini-panel .mp-c{background:#d9534f}
+.mini-panel .mp-d{background:#ffcc66}.mini-panel .mp-e{background:#39d5c8}.mini-panel .mp-f{background:#5b7fa3}
+#cockpit .stick-wrap .corner{background:#08111a;border-color:#263748;color:#6b8da6}
+#cockpit .stick-wrap .corner.active-telemetry{color:#ffd08a;border-color:#c98a3d}
+#cockpit .stick-wrap .lcars-status{margin-top:1px;font-size:9.5px}
+#cockpit .stick-wrap .lcars-hint{margin-top:0;font-size:8.5px;color:#5e7c94;line-height:1.25}
+
+#cockpit .dash-well{position:absolute;left:37%;right:37%;bottom:2px;height:10px;border-radius:50%;background:#020407;box-shadow:0 0 12px rgba(0,0,0,.9);z-index:1;pointer-events:none}
+#cockpit #map3d .glass-viewscreen{opacity:.72}
+
+/* ---------- компактные режимы ---------- */
+@media (max-height:780px){
+  #cockpit{grid-template-rows:minmax(0,1fr) 296px}
+  #cockpit #console{padding:15px 12px 9px;gap:8px}
+  #cockpit #console .console-module{padding:8px 9px 7px}
+  .mod-status .stat{font-size:20px}
+  .gauge-dial{width:52px;height:52px}
+  .status-gauge>span{font-size:7px}
+  #cockpit .mod-throttle .thr-stage{max-width:184px}
+  #cockpit .stick-base{width:128px;height:128px;flex-basis:128px}
+  #cockpit .stick-base::before{width:110px;height:110px;margin:-55px 0 0 -55px}
+  #cockpit .stick-knob{width:52px;height:52px;margin:-26px 0 0 -26px}
+  #cockpit .man-toggle{width:50px;height:50px}
+  #cockpit .mini-panel{display:none}
+}
+@media (max-width:1200px){
+  #cockpit #console{grid-template-columns:1.06fr 1.04fr .9fr 1.04fr;gap:6px;padding:14px 8px 8px}
+  #cockpit #console .console-module{padding:7px 8px 6px}
+  #cockpit .mod-status{transform:perspective(1800px) rotateY(4deg)}
+  #cockpit .mod-rooms{transform:none}
+  #cockpit .mod-throttle{transform:none}
+  #cockpit .mod-manual{transform:perspective(1800px) rotateY(-4deg)}
+  .mod-status .status-top{grid-template-columns:minmax(0,1fr) 0;gap:0}
+  .status-gauge{display:none}
+  .mod-status .stat{font-size:19px}
+  #cockpit .mod-status .status-row{font-size:8.5px;padding:1.5px 0}
+  .status-val{font-size:9.5px}
+  #cockpit .mod-status .bat{height:11px;margin:2px 0 4px}
+  #cockpit .console-module .btn{padding:4px 6px;font-size:10.5px;min-height:23px}
+  #rooms .btn{padding:3px 5px!important;font-size:10px!important;min-height:20px!important}
+  #zoneHint,.room-tip{font-size:8.5px}
+  #cockpit .mod-throttle .throttle{padding:5px 5px 4px}
+  #cockpit .mod-throttle .thr-stage{max-width:168px}
+  #cockpit .mod-throttle .thr-hint{font-size:8px}
+  #cockpit .stick-base{width:122px;height:122px;flex-basis:122px}
+  #cockpit .stick-base::before{width:104px;height:104px;margin:-52px 0 0 -52px}
+  #cockpit .stick-knob{width:50px;height:50px;margin:-25px 0 0 -25px}
+  #cockpit .stick-stage{gap:5px}
+  #cockpit .man-toggle{width:46px;height:46px;font-size:8px}
+  #cockpit .man-toggle span{font-size:8px}
+  #cockpit .man-toggle #lcarsCenterSub{font-size:7px}
+  #cockpit .mini-panel{display:none}
+  #cockpit .stick-wrap .corner{font-size:8px;padding:2px 3px}
+  #cockpit .stick-wrap .lcars-status{font-size:8.5px}
+  #cockpit .stick-wrap .lcars-hint{font-size:8px}
+  #cockpit #viewscreen .map-toolbar .mbtn{padding:3px 5px;font-size:8.5px;border-radius:5px}
+  #cockpit #viewscreen .map-toolbar{gap:3px;max-width:calc(100% - 8px)}
+  #cockpit #glassLog #log{font-size:9.5px;line-height:1.45}
+  #cockpit .win-left .monitor2d .mon-head{font-size:8.5px;letter-spacing:.08em}
+  #cockpit .win-left .monitor2d{padding:7px 7px 6px;width:88%}
+  #cockpit .win-left .mon-foot{font-size:7px;margin-top:4px}
+  #cockpit .win-right .log-head{font-size:8.5px;letter-spacing:.06em}
+  #cockpit #glassLog{padding:7px 8px 6px;inset:4% 4% 4% 4%!important}
+  #cockpit #glassLog .log-foot{font-size:7px}
+  #cockpit .hud-callsign b{font-size:11px}
+  #cockpit .hud-callsign span{font-size:8px}
+}
+
+/* ---------- V3.1: доводка под референс ---------- */
+#cockpit #console::before{top:-19px;height:26px;
+ background:linear-gradient(180deg,#6b7f94 0%,#3b4c60 16%,#1e2a38 46%,#0d151e 78%,#060a0f 100%)}
+#cockpit #console .console-module::after{content:"";position:absolute;inset:5px;border-radius:10px;pointer-events:none;z-index:0;
+ background:
+  radial-gradient(circle at 1px 1px,rgba(190,220,245,.55) 0 1.4px,transparent 2px),
+  radial-gradient(circle at calc(100% - 1px) 1px,rgba(190,220,245,.55) 0 1.4px,transparent 2px),
+  radial-gradient(circle at 1px calc(100% - 1px),rgba(190,220,245,.4) 0 1.4px,transparent 2px),
+  radial-gradient(circle at calc(100% - 1px) calc(100% - 1px),rgba(190,220,245,.4) 0 1.4px,transparent 2px);
+ opacity:.8}
+#cockpit .win-center .win-inner{inset:14px 16px 15px 16px}
+#cockpit #console .console-module > *{position:relative;z-index:1}
+#cockpit .stick-base{overflow:visible}
+#cockpit .stick-knob{width:46px;height:46px;margin:-23px 0 0 -23px;background:radial-gradient(circle at 38% 30%,#e8f1f8 0%,#9db0c2 32%,#435466 68%,#131c26 100%)}
+#cockpit .stick-knob::after{inset:9px}
+#cockpit .stick-knob span{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);font-size:6.5px;letter-spacing:.04em;color:#162838;z-index:4;white-space:nowrap}
+.stick-grip{position:absolute;left:50%;bottom:9px;width:30px;height:64px;margin-left:-15px;border-radius:13px 13px 9px 9px;
+ background:linear-gradient(90deg,#080d13 0%,#35475a 20%,#93a8bc 44%,#4d6074 64%,#1a2531 84%,#060a10 100%);
+ border:1px solid #070c12;box-shadow:inset 0 2px 0 rgba(230,245,255,.32),inset 0 -10px 14px rgba(0,0,0,.45),0 7px 14px rgba(0,0,0,.6);z-index:1;pointer-events:none}
+.stick-grip::before{content:"";position:absolute;left:5px;right:5px;top:12px;bottom:14px;border-radius:6px;border:1px solid rgba(8,14,20,.65);background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(0,0,0,.25));box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+.stick-grip-btn{position:absolute;left:50%;top:-28px;width:13px;height:8px;margin-left:-6.5px;border-radius:5px 5px 2px 2px;
+ background:linear-gradient(180deg,#ff8175,#e23b31);box-shadow:0 0 9px rgba(255,90,70,.85),inset 0 1px 0 rgba(255,255,255,.55);z-index:3;pointer-events:none}
+#cockpit .stick-base.is-deflected .stick-knob{box-shadow:0 6px 14px rgba(0,0,0,.7),0 0 18px rgba(50,214,255,.6),0 0 0 1px rgba(170,230,255,.8),inset 0 -5px 10px rgba(0,0,0,.35)}
+
+/* левый монитор — по центру окна */
+#cockpit .win-left .win-inner{display:flex;align-items:center;justify-content:center}
+#cockpit .win-left .monitor2d{margin:0;width:85%}
+#cockpit #glassLog .log-head span:last-child{letter-spacing:.14em}

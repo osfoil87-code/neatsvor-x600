@@ -68,28 +68,7 @@ Object.keys(THROTTLE).forEach(side=>{
 });
 let manOn=false, manBusy=false, manHoldDir=null, manHoldSource=null, manHeldKeys={}, joyX=0, joyY=0, stickDrag=null;
 const STICK_R=44;
-let audioCtx=null;
 const MAN_DIRS={fwd:'ВПЕРЁД',back:'НАЗАД',left:'ВЛЕВО',right:'ВПРАВО'};
-const MAN_PITCH={fwd:987,back:659,left:784,right:880};
-function lcarsAudio(){
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
-    if(!audioCtx) audioCtx=new AC();
-    if(audioCtx.state==='suspended') audioCtx.resume();
-    return audioCtx;
-  }catch(_){ return null; }
-}
-function lcarsBeep(freq=880,dur=.07,type='sine'){
-  try{
-    const ctx=lcarsAudio(); if(!ctx) return;
-    const osc=ctx.createOscillator(), gain=ctx.createGain();
-    osc.type=type; osc.frequency.setValueAtTime(freq,ctx.currentTime);
-    gain.gain.setValueAtTime(.05,ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime+dur);
-  }catch(_){}
-}
 function lcarsStatus(text,cls){
   const el=$('lcarsStatus'); if(!el) return;
   el.textContent=text; el.classList.remove('is-error','is-engaged'); if(cls) el.classList.add(cls);
@@ -142,7 +121,7 @@ async function manSend(dir){
     if(j&&j.ok===false){ lcarsStatus('ОШИБКА КОМАНДЫ','is-error'); }
     return j;
   }catch(_){
-    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error'); lcarsBeep(220,.15,'sawtooth'); return null;
+    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error'); return null;
   }
 }
 let manChain=Promise.resolve();
@@ -153,22 +132,22 @@ async function manToggle(){
   try{
     if(next){
       await post({action:'manual',dir:'enter'});
-      manOn=true; lcarsDpadUI(true); lcarsStatus('РУЧНОЕ УПРАВЛЕНИЕ АКТИВНО','is-engaged'); lcarsBeep(1046,.12);
+      manOn=true; lcarsDpadUI(true); lcarsStatus('РУЧНОЕ УПРАВЛЕНИЕ АКТИВНО','is-engaged');
       log('manual enter (5)');
     }else{
       lcarsClearHold();
       try{ await post({action:'manual',dir:'stop'}); }catch(_){}
       await post({action:'manual',dir:'exit'});
-      manOn=false; lcarsDpadUI(false); lcarsStatus('СИСТЕМА: ОЖИДАНИЕ',''); lcarsBeep(523,.12);
+      manOn=false; lcarsDpadUI(false); lcarsStatus('СИСТЕМА: ОЖИДАНИЕ','');
       log('manual exit (6)');
     }
   }catch(_){
-    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error'); lcarsBeep(220,.15,'sawtooth');
+    lcarsStatus('НЕТ СВЯЗИ С СЕРВЕРОМ','is-error');
   }finally{ manBusy=false; }
 }
 function manPress(dir,source){
   if(!manOn){
-    lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); lcarsBeep(220,.15,'sawtooth');
+    lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error');
     if(source!=='stick') stickRender(0,0,null);
     return;
   }
@@ -176,7 +155,6 @@ function manPress(dir,source){
   manHoldDir=dir; manHoldSource=source;
   if(source!=='stick') lcarsTelemetry(dir); else stickHighlight(dir);
   lcarsStatus('ДВИЖЕНИЕ: '+MAN_DIRS[dir],'is-engaged');
-  lcarsBeep(MAN_PITCH[dir]||800,.07);
   manQueue(dir); log('manual '+dir);
 }
 function manRelease(source, keepVisual){
@@ -246,7 +224,7 @@ window.addEventListener('keydown',e=>{
   const dir=MAN_KEYS[e.code]; if(!dir) return;
   const tag=(e.target&&e.target.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.ctrlKey||e.metaKey||e.altKey) return;
   if(e.target&&e.target.closest&&e.target.closest('#throttle')) return;
-  if(!manOn){ if(!e.repeat){ lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); lcarsBeep(220,.15,'sawtooth'); } return; }
+  if(!manOn){ if(!e.repeat){ lcarsStatus('ЗАБЛОКИРОВАНО — ВКЛЮЧИТЕ РУЧНОЙ РЕЖИМ','is-error'); } return; }
   if(e.repeat) return; e.preventDefault();
   manHeldKeys[e.code]=dir;
   if(manHoldSource && (manHoldSource.indexOf('ptr')===0 || manHoldSource.indexOf('dbtn')===0 || manHoldSource==='stick')) return;
@@ -593,6 +571,7 @@ function drawScene(){
     const pv=pivotWorld(), q=P(pv[0],pv[1]);
     ctx.beginPath(); ctx.arc(q[0],q[1],5,0,Math.PI*2); ctx.strokeStyle='#e0a21a'; ctx.lineWidth=2; ctx.stroke();
   }
+  drawTactical2D();
 }
 function rectPts(a,b){return [[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]];}
 
@@ -988,7 +967,7 @@ function rebuildStatic3D(force){
   for(let x=-d.W/2;x<=d.W/2+1e-6;x+=1) gp.push(x,0.014,-d.D/2,x,0.014,d.D/2);
   for(let z=-d.D/2;z<=d.D/2+1e-6;z+=1) gp.push(-d.W/2,0.014,z,d.W/2,0.014,z);
   const gridGeo=new THREE.BufferGeometry(); gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
-  const gridLines=new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.075}));
+  const gridLines=new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:'#38bdf8',transparent:true,opacity:.13}));
   gridLines.visible=S3.showGrid; grp.add(gridLines); three.gridLines=gridLines;
   // classify cells
   const wallCells=[], roomCounts=new Map(); let floorCount=0;
@@ -1066,12 +1045,14 @@ function rebuildStatic3D(force){
 // ---- dynamic 3D objects: robot, charger, trail ----
 function makeRobot3D(){
   const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.07,40),new THREE.MeshStandardMaterial({color:'#3b82f6',roughness:.35,metalness:.25,emissive:'#1d4ed8',emissiveIntensity:.35}));
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.07,40),new THREE.MeshStandardMaterial({color:'#e2e8f0',roughness:.32,metalness:.22,emissive:'#3b82c4',emissiveIntensity:.22}));
   body.position.y=.05; body.castShadow=true; g.add(body);
-  const top=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.026,32),new THREE.MeshStandardMaterial({color:'#dbeafe',roughness:.4,metalness:.1}));
-  top.position.y=.1; g.add(top);
-  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,3),new THREE.MeshStandardMaterial({color:'#ffffff',emissive:'#93c5fd',emissiveIntensity:.35}));
-  arrow.rotation.z=-Math.PI/2; arrow.position.set(.2,.106,0); g.add(arrow);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.028,32),new THREE.MeshStandardMaterial({color:'#334155',roughness:.35,metalness:.3,emissive:'#0e7490',emissiveIntensity:.25}));
+  top.position.y=.102; g.add(top);
+  const sensor=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.014,24),new THREE.MeshStandardMaterial({color:'#38bdf8',emissive:'#38bdf8',emissiveIntensity:1.1,roughness:.2,metalness:.1}));
+  sensor.position.y=.122; g.add(sensor);
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,3),new THREE.MeshStandardMaterial({color:'#e0f6ff',emissive:'#38bdf8',emissiveIntensity:.75}));
+  arrow.rotation.z=-Math.PI/2; arrow.position.set(.2,.09,0); g.add(arrow);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.31,.345,40),new THREE.MeshBasicMaterial({color:'#38bdf8',transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}));
   ring.rotation.x=-Math.PI/2; ring.position.y=.012; g.add(ring);
   // светящееся кольцо-ореол вокруг робота
@@ -1148,7 +1129,7 @@ function updateLabels3D(){
 
 // ---- тактический 2D-монитор: 2D-карта, синхронная с камерой 3D-диорамы ----
 function drawTactical2D(){
-  if(!mapData||!staticLayer||!three) return;
+  if(!mapData||!staticLayer) return;
   const cv=$('miniMapCanvas'); if(!cv) return;
   const mw=cv.clientWidth, mh=cv.clientHeight; if(mw<2||mh<2) return;
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1156,11 +1137,18 @@ function drawTactical2D(){
   if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
   const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#04111c'; ctx.fillRect(0,0,mw,mh);
-  const off=three.camera.position.clone().sub(three.controls.target);
-  const r=off.length()||1;
-  const az=Math.atan2(off.x,off.z);
-  const polar=Math.acos(Math.max(-1,Math.min(1,off.y/r)));
-  const tilt=Math.max(0,Math.min(TILT_MAX,polar)), ct=Math.cos(tilt), rot=-az;
+  let rot, tilt;
+  if(mapMode==='2d' || !three){
+    // в 2D-режиме монитор повторяет текущий вид 2D-карты (поворот/наклон)
+    rot=view.rot||0; tilt=Math.max(0,Math.min(TILT_MAX,view.tilt||0));
+  } else {
+    const off=three.camera.position.clone().sub(three.controls.target);
+    const r=off.length()||1;
+    const az=Math.atan2(off.x,off.z);
+    const polar=Math.acos(Math.max(-1,Math.min(1,off.y/r)));
+    tilt=Math.max(0,Math.min(TILT_MAX,polar)); rot=-az;
+  }
+  const ct=Math.cos(tilt);
   const w=mapData.w, h=mapData.h, pad=7, d=getDims3D();
   // кадрируем 2D-карту по тем же границам, что и 3D-диораму (комнаты + стены), чтобы она заполняла монитор
   const extX=Math.abs(d.cw*Math.cos(rot))+Math.abs(d.ch*Math.sin(rot));
@@ -1229,16 +1217,16 @@ function makeSpaceBackdrop(camera){
   // Солнце
   const sunTex=makeGlowTexture('rgba(255,248,220,1)','rgba(255,145,35,.75)');
   const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTex,transparent:true,opacity:.95,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
-  sun.position.set(12,19,-78); sun.scale.set(12,12,1); sky.add(sun);
+  sun.position.set(4,19,-78); sun.scale.set(12,12,1); sky.add(sun);
   // Планета 1 — голубой газовый гигант с кольцом
   const p1=new THREE.Group();
-  const p1body=new THREE.Mesh(new THREE.SphereGeometry(4.3,32,24),new THREE.MeshStandardMaterial({color:'#2f77c8',emissive:'#0f3f7a',emissiveIntensity:.65,roughness:.85,metalness:0,fog:false}));
-  const p1ring=new THREE.Mesh(new THREE.RingGeometry(5.7,8.2,48),new THREE.MeshBasicMaterial({color:'#8fd8ff',transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+  const p1body=new THREE.Mesh(new THREE.SphereGeometry(4.0,32,24),new THREE.MeshStandardMaterial({color:'#2f77c8',emissive:'#0f3f7a',emissiveIntensity:.65,roughness:.85,metalness:0,fog:false}));
+  const p1ring=new THREE.Mesh(new THREE.RingGeometry(5.3,7.6,48),new THREE.MeshBasicMaterial({color:'#8fd8ff',transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,fog:false}));
   p1ring.rotation.x=1.12; p1ring.rotation.z=-.35; p1.add(p1body,p1ring);
-  p1.position.set(58,19,-92); sky.add(p1);
+  p1.position.set(31,17,-90); sky.add(p1);
   // Планета 2 — тёплый меньший шар
-  const p2=new THREE.Mesh(new THREE.SphereGeometry(2.7,28,20),new THREE.MeshStandardMaterial({color:'#c36b3f',emissive:'#5a2412',emissiveIntensity:.5,roughness:.95,metalness:0,fog:false}));
-  p2.position.set(-58,21,-90); sky.add(p2);
+  const p2=new THREE.Mesh(new THREE.SphereGeometry(2.5,28,20),new THREE.MeshStandardMaterial({color:'#c36b3f',emissive:'#5a2412',emissiveIntensity:.5,roughness:.95,metalness:0,fog:false}));
+  p2.position.set(-28,20,-88); sky.add(p2);
   camera.add(sky);
   return {sky,stars1,stars2,sun,p1,p2};
 }
@@ -1305,8 +1293,10 @@ function defaultCam3D(top){
     target.y=.25;
     return {target,position:new THREE.Vector3(target.x+r*Math.sin(pol)*Math.sin(az),target.y+r*Math.cos(pol),target.z+r*Math.sin(pol)*Math.cos(az))};
   }
-  const r=Math.max(d.max*1.28,(d.D*.5)/tanV*1.18,(d.W*.5)/(tanV*aspect)*1.15);
-  const tilt=48*Math.PI/180;
+  const r=followOn
+    ? Math.max(d.max*0.94,(d.D*.5)/tanV*.93,(d.W*.5)/(tanV*aspect)*.90)
+    : Math.max(d.max*1.28,(d.D*.5)/tanV*1.18,(d.W*.5)/(tanV*aspect)*1.15);
+  const tilt=(followOn?52:48)*Math.PI/180;
   return {target,position:new THREE.Vector3(target.x+r*Math.sin(tilt)*Math.sin(az),target.y+r*Math.cos(tilt),target.z+r*Math.sin(tilt)*Math.cos(az))};
 }
 function animateCam3D(pos,target,dur){
@@ -1364,7 +1354,7 @@ function init3D(){
   const [w3i,h3i]=size3D();
   renderer.setSize(w3i,h3i);
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.3;
   box.insertBefore(renderer.domElement,box.firstChild);
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#03060d'); scene.fog=new THREE.FogExp2('#03060d',0.012);
   const camera=new THREE.PerspectiveCamera(42,w3i/Math.max(1,h3i),0.1,300);
@@ -1373,9 +1363,9 @@ function init3D(){
   ctl.autoRotate=followOn?false:S3.autoRotate; ctl.autoRotateSpeed=.6;
   ctl.enablePan=!followOn;
   ctl.target.set(0,.35,0);
-  scene.add(new THREE.AmbientLight('#94a3b8',.65));
-  scene.add(new THREE.HemisphereLight('#bae6fd','#1e293b',.55));
-  const dir=new THREE.DirectionalLight('#f8fafc',1.1);
+  scene.add(new THREE.AmbientLight('#94a3b8',.78));
+  scene.add(new THREE.HemisphereLight('#bae6fd','#1e293b',.62));
+  const dir=new THREE.DirectionalLight('#f8fafc',1.32);
   dir.castShadow=true; dir.shadow.mapSize.width=2048; dir.shadow.mapSize.height=2048; dir.shadow.bias=-0.0005;
   scene.add(dir); scene.add(dir.target);
   const staticGroup=new THREE.Group(), dynGroup=new THREE.Group();
