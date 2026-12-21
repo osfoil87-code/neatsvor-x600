@@ -327,30 +327,28 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .mbtn{pointer-events:auto;background:rgba(24,27,34,.9);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;backdrop-filter:blur(4px);white-space:nowrap}
  .mbtn:hover{border-color:#3b4252;background:rgba(34,39,50,.96)}
  .mbtn:active{transform:translateY(1px)}
+ .mbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
  .tiltbox{display:inline-flex;align-items:center;gap:6px;cursor:default}
  .tiltbox input[type=range]{width:84px;accent-color:var(--accent);cursor:pointer}
  .tiltbox span{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
  .map-hint{position:absolute;left:14px;right:14px;top:52%;text-align:center;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
  .map-status{position:absolute;left:12px;right:12px;bottom:9px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- /* ===== 3D-диорама (полноэкранный оверлей) ===== */
- #overlay3d{position:fixed;inset:0;z-index:1000;background:#0b0f19;color:#f8fafc;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
- #overlay3d.hidden{display:none}
- #overlay3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;outline:none;touch-action:none}
+ /* ===== встроенная 3D-диорама в панели карты ===== */
+ .tbgroup{display:contents}
+ .panel.map.mode3d #mapCanvas{display:none}
+ .panel.map.mode3d #mapHint,.panel.map.mode3d #mapStatus{display:none}
+ .panel.map.mode3d #tb2d{display:none}
+ .panel.map.mode2d #tb3d{display:none}
+ .map3d{position:absolute;inset:0;z-index:2;background:#0b0f19;color:#f8fafc;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;display:none}
+ .panel.map.mode3d .map3d{display:block}
+ .map3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;outline:none;touch-action:none}
  .ov3d-glow{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 45%,rgba(56,189,248,.12) 0%,rgba(15,23,42,0) 58%,rgba(11,15,25,.95) 100%)}
- .labels3d{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+ .labels3d{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
  .room-label3d{position:absolute;left:0;top:0;pointer-events:none;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;background:rgba(15,23,42,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;white-space:nowrap;display:flex;align-items:center;gap:5px;text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform;transition:opacity .2s}
  .room-label3d i{width:7px;height:7px;border-radius:50%;display:inline-block}
  .glass3d{background:rgba(15,23,42,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 40px -15px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
- .bar3d{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;padding:7px 10px;border-radius:999px;width:max-content;max-width:95vw}
- .brand3d{display:flex;align-items:center;gap:8px;padding:2px 12px 2px 6px;border-right:1px solid rgba(255,255,255,.1);font-size:12px;font-weight:600;letter-spacing:.02em;color:#e2e8f0;white-space:nowrap}
- .dot3d{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
- .pill3d{border:0;background:transparent;color:#e2e8f0;padding:7px 13px;border-radius:999px;font:500 12px/1.2 inherit;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
- .pill3d:hover{background:rgba(255,255,255,.1);color:#fff}
- .pill3d:active{transform:scale(.95)}
- .pill3d.active3d{color:#7dd3fc;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.22)}
- .pill3d.exit3d{color:#fca5a5;border:1px solid rgba(239,68,68,.2)}
- .pill3d.exit3d:hover{background:rgba(239,68,68,.15);color:#fff}
- .card3d{position:absolute;left:16px;bottom:16px;z-index:20;width:320px;max-width:calc(100vw - 24px);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+ .card3d{position:absolute;left:10px;bottom:10px;z-index:20;width:300px;max-width:calc(100% - 20px);max-height:calc(100% - 62px);overflow:auto;border-radius:16px;padding:13px;display:none;flex-direction:column;gap:10px}
+ .panel.map.settingsOpen .card3d{display:flex}
  .cardhead3d{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
  .cardhead3d h2{font-size:14px;font-weight:600;color:#f8fafc;margin:0;text-transform:none;letter-spacing:0}
  .cardhead3d p{font-size:11px;color:#94a3b8;margin:4px 0 0}
@@ -362,10 +360,10 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .sl3d .sllab{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px}
  .sl3d .sllab span:first-child{color:#cbd5e1}
  .sl3d .sllab .val{color:#7dd3fc;font-weight:500}
- #overlay3d input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:rgba(148,163,184,.25);outline:none;cursor:pointer;accent-color:#38bdf8}
- #overlay3d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7);transition:transform .15s}
- #overlay3d input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
- #overlay3d input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7)}
+ .map3d input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:rgba(148,163,184,.25);outline:none;cursor:pointer;accent-color:#38bdf8}
+ .map3d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7);transition:transform .15s}
+ .map3d input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+ .map3d input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #0b0f19;box-shadow:0 0 10px rgba(56,189,248,.7)}
  .toggles3d{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
  .toggles3d label{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:12px;color:#e2e8f0}
  .switch3d{position:relative;display:inline-block;flex-shrink:0;width:38px;height:21px}
@@ -378,10 +376,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
  .note3d{font-size:11px;color:#fbbf24;padding-top:6px}
  .note3d:empty{display:none}
  @media (max-width:640px){
-   .card3d{left:10px;right:10px;bottom:10px;width:auto;max-width:none;padding:12px;gap:8px}
-   .bar3d{top:8px;gap:2px}
-   .brand3d{display:none}
-   .pill3d{padding:6px 10px}
+   .card3d{left:8px;right:8px;bottom:8px;width:auto;max-width:none;padding:11px;gap:8px}
  }
 </style></head><body>
 <header>
@@ -407,20 +402,59 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <button class="btn" id="roomBtn" onclick="roomClean()" disabled style="margin-top:6px">🧹 Убрать выбранные</button>
    <div class="sub" style="font-size:11px;margin-top:4px">можно кликать комнату прямо на карте</div>
  </div>
- <!-- CENTER: interactive map -->
- <div class="panel map" id="mapPanel">
+ <!-- CENTER: встроенная 3D-диорама (по умолчанию) / 2D-карта для рисования зон -->
+ <div class="panel map mode3d" id="mapPanel">
    <canvas id="mapCanvas" tabindex="0"></canvas>
+   <div id="map3d" class="map3d">
+     <div class="ov3d-glow"></div>
+     <div id="labels3d" class="labels3d"></div>
+     <aside class="card3d glass3d" id="card3d">
+       <div class="cardhead3d">
+         <div><h2>Настройки диорамы</h2><p>Крутите сцену мышью или пальцем</p></div>
+         <button id="v3d-play" class="playbtn">Пауза</button>
+       </div>
+       <div class="sliders3d">
+         <div class="sl3d">
+           <div class="sllab"><span>Высота стен</span><span id="v3d-val-height" class="val">1.35 м</span></div>
+           <input id="v3d-height" type="range" min="0.15" max="2.6" step="0.05" value="1.35">
+         </div>
+         <div class="sl3d">
+           <div class="sllab"><span>Прозрачность стен</span><span id="v3d-val-opacity" class="val">28%</span></div>
+           <input id="v3d-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.28">
+         </div>
+         <div class="sl3d">
+           <div class="sllab"><span>Наклон</span><span id="v3d-val-tilt" class="val">48°</span></div>
+           <input id="v3d-tilt" type="range" min="0" max="82" step="1" value="48">
+         </div>
+       </div>
+       <div class="toggles3d">
+         <label><span>Траектория уборки</span><span class="switch3d"><input id="v3d-tg-path" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+         <label><span>Сетка пола</span><span class="switch3d"><input id="v3d-tg-grid" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
+       </div>
+       <div id="v3d-info" class="info3d"></div>
+       <div id="v3d-note" class="note3d"></div>
+     </aside>
+   </div>
    <div class="map-toolbar">
-     <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
-     <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот и наклон 0°">⬆ Вид сверху</button>
-     <button class="mbtn" id="btn3d" title="Открыть объёмную 3D-диораму карты">🧊 3D-вид</button>
-     <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
-     <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
-     <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
-     <label class="mbtn tiltbox" title="Наклон карты — третья ось (0° = вид сверху); также Alt+перетаскивание на карте">⟂ Наклон
-       <input type="range" id="tiltRange" min="0" max="70" step="1" value="0">
-       <span id="tiltVal">0°</span>
-     </label>
+     <span id="tb2d" class="tbgroup">
+       <button class="mbtn" id="fitBtn" title="Вписать карту в окно и выровнять по северу">⤢ Сброс вида</button>
+       <button class="mbtn" id="topBtn" title="Выровнять карту: север вверх, поворот и наклон 0°">⬆ Вид сверху</button>
+       <button class="mbtn" id="pivotBtn" title="Точка, вокруг которой вращается карта (Shift + перетаскивание)">⟳ Ось: центр</button>
+       <button class="mbtn" id="rotL" title="Повернуть на 15° против часовой">↺</button>
+       <button class="mbtn" id="rotR" title="Повернуть на 15° по часовой">↻</button>
+       <label class="mbtn tiltbox" title="Наклон карты — третья ось (0° = вид сверху); также Alt+перетаскивание на карте">⟂ Наклон
+         <input type="range" id="tiltRange" min="0" max="70" step="1" value="0">
+         <span id="tiltVal">0°</span>
+       </label>
+       <button class="mbtn" id="btn3d" title="Вернуться к 3D-диораме">🧊 3D</button>
+     </span>
+     <span id="tb3d" class="tbgroup">
+       <button class="mbtn" id="v3d-reset" title="Сброс камеры (вписать диораму в окно)">⤢ Сброс вида</button>
+       <button class="mbtn" id="v3d-top" title="Вид сверху">⬆ Вид сверху</button>
+       <button class="mbtn" id="v3d-center" title="Центрировать на роботе">◎ Центр</button>
+       <button class="mbtn" id="v3d-settingsBtn" title="Настройки диорамы: высота стен, прозрачность, наклон">⚙ Настройки</button>
+       <button class="mbtn" id="btn2d" title="Перейти на 2D-карту (рисование зон и комнат)">2D</button>
+     </span>
    </div>
    <div id="mapHint" class="map-hint sub">Карта: ждём данные… (стримится во время уборки)</div>
    <div id="mapStatus" class="map-status"></div>
@@ -457,44 +491,6 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
    <div class="sub" id="zoneHint" style="font-size:11px">выберите «Зона» или «Стена» и нарисуйте на карте мышью</div>
    <div id="log"></div>
  </div>
-</div>
-<!-- 3D-диорама карты (полноэкранный оверлей) -->
-<div id="overlay3d" class="hidden" aria-hidden="true">
-  <div class="ov3d-glow"></div>
-  <div id="labels3d" class="labels3d"></div>
-  <header class="bar3d glass3d">
-    <div class="brand3d"><span class="dot3d"></span><span>3D-Карта квартиры</span></div>
-    <button class="pill3d" id="v3d-reset">Сброс вида</button>
-    <button class="pill3d" id="v3d-top">Вид сверху</button>
-    <button class="pill3d active3d" id="v3d-center" title="Центрировать на роботе">Центр</button>
-    <button class="pill3d" id="v3d-exit" title="Перейти к панели управления и 2D-карте (Esc)">☰ 2D-пульт</button>
-  </header>
-  <aside class="card3d glass3d">
-    <div class="cardhead3d">
-      <div><h2>Настройки диорамы</h2><p>Крутите сцену мышью или пальцем</p></div>
-      <button id="v3d-play" class="playbtn">Пауза</button>
-    </div>
-    <div class="sliders3d">
-      <div class="sl3d">
-        <div class="sllab"><span>Высота стен</span><span id="v3d-val-height" class="val">1.35 м</span></div>
-        <input id="v3d-height" type="range" min="0.15" max="2.6" step="0.05" value="1.35">
-      </div>
-      <div class="sl3d">
-        <div class="sllab"><span>Прозрачность стен</span><span id="v3d-val-opacity" class="val">28%</span></div>
-        <input id="v3d-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.28">
-      </div>
-      <div class="sl3d">
-        <div class="sllab"><span>Наклон</span><span id="v3d-val-tilt" class="val">48°</span></div>
-        <input id="v3d-tilt" type="range" min="0" max="82" step="1" value="48">
-      </div>
-    </div>
-    <div class="toggles3d">
-      <label><span>Траектория уборки</span><span class="switch3d"><input id="v3d-tg-path" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
-      <label><span>Сетка пола</span><span class="switch3d"><input id="v3d-tg-grid" type="checkbox" checked><span class="track3d"><span class="thumb3d"></span></span></span></label>
-    </div>
-    <div id="v3d-info" class="info3d"></div>
-    <div id="v3d-note" class="note3d"></div>
-  </aside>
 </div>
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/OrbitControls.js"></script>
@@ -793,15 +789,12 @@ function renderMap(m){
   const hint=$('mapHint'); if(hint) hint.style.display='none';
   updateMapStatus();
   requestDraw();
-  let opened3d=false;
-  if(!startView3dDone){
-    startView3dDone=true;
-    const qView=new URLSearchParams(location.search).get('view');
-    const start2d=(location.hash==='#2d') || qView==='2d';
-    if(!start2d){ open3D(); opened3d=true; }
+  if(!modeApplied && mapData){
+    modeApplied=true;
+    setMapMode(mapMode);
+  } else if(mapMode==='3d'){
+    sync3DOnMapUpdate();
   }
-  if(!opened3d && location.hash==='#3d' && !overlay3dOpen){ open3D(); opened3d=true; }
-  if(!opened3d) sync3DOnMapUpdate();
 }
 
 // ---- overlay drawing (each frame is cheap: cached layer transform + vector overlay) ----
@@ -876,6 +869,7 @@ function renderRooms(rooms){
 function toggleRoom(id){
   if(selRooms.has(id)) selRooms.delete(id); else selRooms.add(id);
   buildStaticLayer(); renderRooms(mapData?mapData.rooms:[]); requestDraw();
+  if(mapMode==='3d' && three){ dims3dCache=null; rebuildStatic3D(true); syncDyn3D(false); }
 }
 async function roomClean(){
   const ids=[...selRooms]; if(!ids.length)return;
@@ -914,6 +908,7 @@ function sampleRoomAtScreen(sx,sy){
 }
 // ---- forbidden zones editing ----
 function setDraw(mode,el){
+  if(mode && mapMode!=='2d') setMapMode('2d');
   drawMode=(drawMode===mode)?null:mode;
   $('drawZone').classList.toggle('active',drawMode==='zone');
   $('drawWall').classList.toggle('active',drawMode==='wall');
@@ -1072,22 +1067,43 @@ function resizeCanvas(){
   }
   requestDraw();
 }
-if(window.ResizeObserver){ new ResizeObserver(resizeCanvas).observe($('mapPanel')); }
-window.addEventListener('resize',resizeCanvas);
+function onMapPanelResize(){ resizeCanvas(); if(mapMode==='3d' && three) resize3D(); }
+if(window.ResizeObserver){ new ResizeObserver(onMapPanelResize).observe($('mapPanel')); }
+window.addEventListener('resize',onMapPanelResize);
 resizeCanvas();
 
 // ======================================================================
 // 3D-ДИОРАМА КАРТЫ (Three.js r128 + OrbitControls, локально /vendor)
 // ======================================================================
 const S3={height:1.35, opacity:0.28, autoRotate:true, showPath:true, showGrid:true};
-let three=null, overlay3dOpen=false, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null, startView3dDone=false;
+let mapMode='3d', modeApplied=false, settings3dOpen=false;
+try{ const _qv=new URLSearchParams(location.search).get('view'); if(location.hash==='#2d'||_qv==='2d') mapMode='2d'; }catch(_){}
+let three=null, static3dSig='', camAnim3d=null, labels3d=[], trail3dCount=-1, last3dTime=0, dims3dCache=null;
 
-// 3D-сцена обрезается по занятой части карты (+ поля), чтобы диорама занимала кадр целиком
+// 3D-сцена обрезается по реально отрисованным клеткам (комнаты + примыкающие к ним стены),
+// а не по отфильтрованным серым точкам — тогда диорама и основание центрируются точно по карте
 function getDims3D(){
   if(dims3dCache) return dims3dCache;
   const S=(mapData&&mapData.res?mapData.res:5)/100, w=mapData.w, h=mapData.h, g=mapData.grid;
+  const isFloor=v=>v!==0 && !!MAP_STYLE.roomStyles[v];
   let x0=w,y0=h,x1=-1,y1=-1;
-  for(let gy=0;gy<h;gy++){ const row=gy*w; for(let gx=0;gx<w;gx++){ if(g[row+gx]){ if(gx<x0)x0=gx; if(gx>x1)x1=gx; if(gy<y0)y0=gy; if(gy>y1)y1=gy; } } }
+  for(let gy=0;gy<h;gy++){
+    const row=gy*w;
+    for(let gx=0;gx<w;gx++){
+      const v=g[row+gx]; if(!v) continue;
+      let take=isFloor(v);
+      if(!take){
+        if(gx>0 && isFloor(g[row+gx-1])) take=true;
+        else if(gx<w-1 && isFloor(g[row+gx+1])) take=true;
+        else if(gy>0 && isFloor(g[(gy-1)*w+gx])) take=true;
+        else if(gy<h-1 && isFloor(g[(gy+1)*w+gx])) take=true;
+      }
+      if(take){ if(gx<x0)x0=gx; if(gx>x1)x1=gx; if(gy<y0)y0=gy; if(gy>y1)y1=gy; }
+    }
+  }
+  if(x1<0){ // запасной вариант: есть только не-комнатные клетки
+    for(let gy=0;gy<h;gy++){ const row=gy*w; for(let gx=0;gx<w;gx++){ if(g[row+gx]){ if(gx<x0)x0=gx; if(gx>x1)x1=gx; if(gy<y0)y0=gy; if(gy>y1)y1=gy; } } }
+  }
   if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}
   const m=Math.ceil(.55/S);
   x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w-1,x1+m); y1=Math.min(h-1,y1+m);
@@ -1370,9 +1386,11 @@ function updateDyn3D(dt){
   rg.position.x+=(tgt.x-rg.position.x)*k; rg.position.z+=(tgt.z-rg.position.z)*k;
   let dr=three.robotTargetRot-rg.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); rg.rotation.y+=dr*k;
 }
+function size3D(){ const b=$('map3d'); return [Math.max(1,b.clientWidth),Math.max(1,b.clientHeight)]; }
 function updateLabels3D(){
   if(!three||!three.projVec) return;
-  const v=three.projVec, W=window.innerWidth, H=window.innerHeight;
+  const [W,H]=size3D();
+  const v=three.projVec;
   for(const lb of labels3d){
     v.set(lb.wx,.1,lb.wz).project(three.camera);
     const vis=v.z>-1 && v.z<1 && v.x>-1.08 && v.x<1.08 && v.y>-1.08 && v.y<1.08;
@@ -1383,7 +1401,7 @@ function updateLabels3D(){
 
 // ---- camera / controls ----
 function defaultCam3D(top){
-  const d=mapDims3D(), aspect=Math.max(.25,window.innerWidth/Math.max(1,window.innerHeight));
+  const d=mapDims3D(); const [w3,h3]=size3D(); const aspect=Math.max(.25,w3/Math.max(1,h3));
   const tanV=Math.tan(42*Math.PI/360);
   if(top){
     const r=Math.max((d.D*.5)/tanV,(d.W*.5)/(tanV*aspect))*1.12;
@@ -1442,15 +1460,16 @@ function init3D(){
     const n=$('v3d-note'); if(n) n.textContent='Three.js не загрузился: проверьте /vendor/three.min.js и /vendor/OrbitControls.js';
     return false;
   }
-  const ov=$('overlay3d');
+  const box=$('map3d');
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.setSize(window.innerWidth,window.innerHeight);
+  const [w3i,h3i]=size3D();
+  renderer.setSize(w3i,h3i);
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
-  ov.insertBefore(renderer.domElement,ov.firstChild);
+  box.insertBefore(renderer.domElement,box.firstChild);
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#0b0f19'); scene.fog=new THREE.FogExp2('#0b0f19',0.014);
-  const camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,0.1,300);
+  const camera=new THREE.PerspectiveCamera(42,w3i/Math.max(1,h3i),0.1,300);
   const ctl=new THREE.OrbitControls(camera,renderer.domElement);
   ctl.enableDamping=true; ctl.dampingFactor=.06; ctl.maxPolarAngle=Math.PI/2-.08;
   ctl.autoRotate=S3.autoRotate; ctl.autoRotateSpeed=.6;
@@ -1469,13 +1488,11 @@ function init3D(){
          robotTarget:new THREE.Vector3(),robotTargetRot:0,projVec:new THREE.Vector3(),raf:null,wired:false};
   ctl.addEventListener('start',()=>{camAnim3d=null;});
   ctl.addEventListener('change',syncTiltUI3D);
-  window.addEventListener('resize',resize3D);
   bind3DControls();
   return true;
 }
 function bind3DControls(){
   if(!three||three.wired) return; three.wired=true;
-  $('v3d-exit').onclick=close3D;
   $('v3d-play').onclick=()=>setAutoRotate3D(!S3.autoRotate);
   $('v3d-reset').onclick=()=>{ if(!three) return; const c=defaultCam3D(false); animateCam3D(c.position,c.target,520); };
   $('v3d-top').onclick=()=>{ if(!three) return; const c=defaultCam3D(true); animateCam3D(c.position,c.target,560); };
@@ -1503,7 +1520,6 @@ function bind3DControls(){
   });
   $('v3d-tg-path').addEventListener('change',e=>{ S3.showPath=e.target.checked; if(three.trailLine) three.trailLine.visible=S3.showPath&&robotTrail.length>1; });
   $('v3d-tg-grid').addEventListener('change',e=>{ S3.showGrid=e.target.checked; if(three.gridLines) three.gridLines.visible=S3.showGrid; });
-  window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&overlay3dOpen) close3D(); });
 }
 function start3DLoop(){
   if(!three||three.raf) return;
@@ -1513,7 +1529,7 @@ function start3DLoop(){
 function loop3D(now){
   if(!three) return;
   three.raf=null;
-  if(!overlay3dOpen) return;
+  if(mapMode!=='3d') return;
   three.raf=requestAnimationFrame(loop3D);
   const dt=Math.min(60,Math.max(1,now-last3dTime)); last3dTime=now;
   if(camAnim3d){
@@ -1533,36 +1549,53 @@ function loop3D(now){
 }
 function resize3D(){
   if(!three) return;
-  const w=window.innerWidth,h=window.innerHeight;
+  const [w,h]=size3D();
   three.camera.aspect=w/Math.max(1,h); three.camera.updateProjectionMatrix();
   three.renderer.setSize(w,h);
 }
-function open3D(){
-  if(!mapData){ alert('Карта ещё не загружена'); return; }
-  if(!init3D()) return;
-  overlay3dOpen=true;
-  if(location.hash!=='#3d') history.replaceState(null,'','#3d');
-  const ov=$('overlay3d'); ov.classList.remove('hidden'); ov.setAttribute('aria-hidden','false');
-  resize3D();
-  dims3dCache=null; static3dSig='';
-  const c=defaultCam3D(false);
-  three.camera.position.copy(c.position); three.controls.target.copy(c.target); three.camera.lookAt(c.target); three.controls.update();
-  rebuildStatic3D(true); syncDyn3D(true); apply3DSettings(); setAutoRotate3D(S3.autoRotate);
-  $('v3d-note').textContent='';
-  start3DLoop();
-}
-function close3D(){
-  overlay3dOpen=false; camAnim3d=null;
-  if(location.hash==='#3d') history.replaceState(null,'',location.pathname+location.search);
-  const ov=$('overlay3d'); ov.classList.add('hidden'); ov.setAttribute('aria-hidden','true');
-  if(three&&three.raf){ cancelAnimationFrame(three.raf); three.raf=null; }
+function setMapMode(mode){
+  mapMode=(mode==='2d')?'2d':'3d';
+  const mp=$('mapPanel');
+  mp.classList.toggle('mode3d',mapMode==='3d');
+  mp.classList.toggle('mode2d',mapMode==='2d');
+  if(mapMode==='3d'){
+    if(!mapData) return;
+    if(!init3D()) return;
+    resize3D();
+    if(!three.camReady){
+      dims3dCache=null; static3dSig='';
+      const c=defaultCam3D(false);
+      three.camera.position.copy(c.position); three.controls.target.copy(c.target); three.camera.lookAt(c.target); three.controls.update();
+      three.camReady=true;
+    }
+    rebuildStatic3D(true);
+    syncDyn3D(!three.dynSnapped); three.dynSnapped=true;
+    apply3DSettings(); setAutoRotate3D(S3.autoRotate);
+    $('v3d-note').textContent='';
+    start3DLoop();
+  } else {
+    camAnim3d=null;
+    if(three&&three.raf){ cancelAnimationFrame(three.raf); three.raf=null; }
+    resizeCanvas();
+  }
 }
 function sync3DOnMapUpdate(){
-  if(!overlay3dOpen||!three){ static3dSig=''; return; }
+  if(mapMode!=='3d'||!three){ static3dSig=''; return; }
   rebuildStatic3D(false);
   syncDyn3D(false);
 }
-$('btn3d').onclick=open3D;
+(function(){
+  const mp=$('mapPanel');
+  if(mp){ mp.classList.toggle('mode3d',mapMode==='3d'); mp.classList.toggle('mode2d',mapMode==='2d'); }
+})();
+$('btn3d').onclick=()=>setMapMode('3d');
+$('btn2d').onclick=()=>setMapMode('2d');
+$('v3d-settingsBtn').onclick=()=>{
+  settings3dOpen=!settings3dOpen;
+  $('mapPanel').classList.toggle('settingsOpen',settings3dOpen);
+  $('v3d-settingsBtn').classList.toggle('active',settings3dOpen);
+  if(settings3dOpen && !three && mapData) init3D();
+};
 
 // ---- websocket ----
 let ws, closing=false;
