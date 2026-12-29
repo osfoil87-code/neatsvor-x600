@@ -58,7 +58,7 @@ func main() {
 	mux.HandleFunc("/api/v1/clean", panel.apiWrap(panel.apiClean))
 	mux.HandleFunc("/api/v1/squares", panel.apiWrap(panel.handleSquareClean))
 	mux.HandleFunc("/api/v1/pause", panel.apiWrap(func(w http.ResponseWriter, r *http.Request) { panel.apiSimpleBase(w, r, 1, 1) }))
-	mux.HandleFunc("/api/v1/stop", panel.apiWrap(func(w http.ResponseWriter, r *http.Request) { panel.apiSimpleBase(w, r, 1, 0) }))
+	mux.HandleFunc("/api/v1/stop", panel.apiWrap(panel.apiStop))
 	mux.HandleFunc("/api/v1/dock", panel.apiWrap(func(w http.ResponseWriter, r *http.Request) { panel.apiSimpleBase(w, r, 2, 2) }))
 	mux.HandleFunc("/api/v1/fan", panel.apiWrap(panel.apiFan))
 	mux.HandleFunc("/api/v1/tank", panel.apiWrap(panel.apiTank))

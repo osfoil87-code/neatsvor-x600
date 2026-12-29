@@ -396,6 +396,12 @@ func (p *Panel) handleCmd(w http.ResponseWriter, r *http.Request) {
 		"stop":  {1, 0},
 		"dock":  {2, 2},
 	}
+	if action == "stop" {
+		p.StopPointGo()
+		p.StopSquareJob()
+		writeOK(w, map[string]any{"stopped": true, "cmd_id": 1, "int": 0})
+		return
+	}
 	if ab, ok := baseActions[action]; ok {
 		sent := p.publishBase(ab[0], ab[1], false)
 		writeOK(w, sent)
@@ -713,17 +719,22 @@ func (p *Panel) apiTank(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Panel) apiPoints(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]any{"ok": true, "points": p.points.List()})
+	switch r.Method {
+	case http.MethodGet:
+		writeJSON(w, 200, map[string]any{"ok": true, "points": p.points.List()})
+	case http.MethodDelete:
+		drainBody(r)
+		if err := p.points.ClearAll(); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		writeOK(w, p.points.List())
+	default:
+		writeErr(w, 405, "GET or DELETE required")
+	}
 }
 
-func (p *Panel) apiPointAction(w http.ResponseWriter, r *http.Request) {
-	// /api/v1/points/{id}/go
-	rest := strings.TrimPrefix(r.URL.Path, "/api/v1/points/")
-	parts := strings.Split(rest, "/")
-	if len(parts) != 2 || parts[1] != "go" {
-		writeErr(w, 404, "not found")
-		return
-	}
+func (p *Panel) apiStop(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, 405, "POST required")
 		return
@@ -732,16 +743,98 @@ func (p *Panel) apiPointAction(w http.ResponseWriter, r *http.Request) {
 	if !p.requireFresh(w) {
 		return
 	}
+	p.StopPointGo()
+	p.StopSquareJob()
+	writeOK(w, map[string]any{"stopped": true, "cmd_id": 1, "int": 0})
+}
+
+func (p *Panel) apiPointAction(w http.ResponseWriter, r *http.Request) {
+	// /api/v1/points/stop
+	// /api/v1/points/{id}        GET / PUT|POST / DELETE
+	// /api/v1/points/{id}/go     POST
+	rest := strings.TrimPrefix(r.URL.Path, "/api/v1/points/")
+	rest = strings.Trim(rest, "/")
+	if rest == "stop" {
+		if r.Method != http.MethodPost {
+			writeErr(w, 405, "POST required")
+			return
+		}
+		drainBody(r)
+		p.StopPointGo()
+		writeOK(w, map[string]any{"stopped": true})
+		return
+	}
+	parts := strings.Split(rest, "/")
+	if len(parts) == 0 || parts[0] == "" {
+		writeErr(w, 404, "not found")
+		return
+	}
 	id, err := strconv.Atoi(parts[0])
 	if err != nil || id < 1 || id > 3 {
 		writeErr(w, 400, "bad point id")
 		return
 	}
-	if err := p.StartPointGo(id); err != nil {
-		writeErr(w, 409, err.Error())
+	// /api/v1/points/{id}/go
+	if len(parts) == 2 && parts[1] == "go" {
+		if r.Method != http.MethodPost {
+			writeErr(w, 405, "POST required")
+			return
+		}
+		drainBody(r)
+		if !p.requireFresh(w) {
+			return
+		}
+		if err := p.StartPointGo(id); err != nil {
+			writeErr(w, 409, err.Error())
+			return
+		}
+		writeOK(w, map[string]any{"point_id": id, "started": true, "native": true})
 		return
 	}
-	writeOK(w, map[string]any{"point_id": id, "started": true, "native": true})
+	if len(parts) != 1 {
+		writeErr(w, 404, "not found")
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		pt, ok := p.points.Get(id)
+		if !ok {
+			writeErr(w, 404, "point not set")
+			return
+		}
+		writeOK(w, pt)
+	case http.MethodPut, http.MethodPost:
+		var d map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
+			writeErr(w, 400, "bad json")
+			return
+		}
+		x, okx := numVal(d["x"])
+		y, oky := numVal(d["y"])
+		if !okx || !oky || x < 0 || y < 0 {
+			writeErr(w, 400, "x and y map cell coordinates are required")
+			return
+		}
+		if m, _ := p.getLatestMap(); m != nil && (x >= float64(m.W) || y >= float64(m.H)) {
+			writeErr(w, 400, "point is outside the map")
+			return
+		}
+		if err := p.points.Set(id, x, y); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		pt, _ := p.points.Get(id)
+		writeOK(w, pt)
+	case http.MethodDelete:
+		drainBody(r)
+		if err := p.points.Clear(id); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		writeOK(w, p.points.List())
+	default:
+		writeErr(w, 405, "GET, PUT, POST or DELETE required")
+	}
 }
 
 func (p *Panel) apiOpenAPI(w http.ResponseWriter, r *http.Request) {
@@ -761,11 +854,13 @@ const openAPISpec = `{
     "/api/v1/clean": {"post": {"summary": "Start cleaning: {} whole house normal; {mode:'squares'} whole house squares (all rooms, one ZoneClean packet); {rooms:[1], mode:'normal'|'squares'} selected rooms", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/squares": {"post": {"summary": "Start room cleaning by 2x2 m squares with overlap in one native ZoneClean packet: {rooms:[1]} or {} for all rooms; size_m, overlap_m, times optional", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/pause": {"post": {"summary": "Pause cleaning", "responses": {"200": {"description": "ok"}}}},
-    "/api/v1/stop": {"post": {"summary": "Stop", "responses": {"200": {"description": "ok"}}}},
+    "/api/v1/stop": {"post": {"summary": "Stop robot and cancel active point-go/square job", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/dock": {"post": {"summary": "Return to dock", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/fan": {"post": {"summary": "Suction power: {level:'quiet'|'normal'|'strong'}", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/tank": {"post": {"summary": "Water flow: {level:'low'|'mid'|'high'}", "responses": {"200": {"description": "ok"}}}},
-    "/api/v1/points": {"get": {"summary": "List saved points 1..3 with x,y cells", "responses": {"200": {"description": "ok"}}}},
+    "/api/v1/points": {"get": {"summary": "List saved points 1..3 with x,y cells", "responses": {"200": {"description": "ok"}}}, "delete": {"summary": "Clear all saved points", "responses": {"200": {"description": "ok"}}}},
+    "/api/v1/points/stop": {"post": {"summary": "Cancel active point-go and stop robot", "responses": {"200": {"description": "ok"}}}},
+    "/api/v1/points/{id}": {"get": {"summary": "Get saved point id", "responses": {"200": {"description": "ok"}}}, "put": {"summary": "Set/update point id 1..3 with {x,y} in map cells", "responses": {"200": {"description": "ok"}}}, "post": {"summary": "Same as PUT: set/update point id 1..3 with {x,y} in map cells", "responses": {"200": {"description": "ok"}}}, "delete": {"summary": "Clear saved point id", "responses": {"200": {"description": "ok"}}}},
     "/api/v1/points/{id}/go": {"post": {"summary": "Native GotoPoint to saved point id; vacuumd auto-stops on arrival (fan off) and the robot stays there until the next command, no square cleaning", "responses": {"200": {"description": "ok"}}}}
   }
 }`
