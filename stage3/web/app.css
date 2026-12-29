@@ -640,3 +640,36 @@ body{display:block!important;color:#dbe9f5}
 #cockpit .win-left .win-inner{display:flex;align-items:center;justify-content:center}
 #cockpit .win-left .monitor2d{margin:0;width:85%}
 #cockpit #glassLog .log-head span:last-child{letter-spacing:.14em}
+
+
+/* ---------- V3.2: точки, квадраты 2×2, маркеры ---------- */
+#cockpit .room-actions .btn{flex:1;min-width:0;padding-left:4px;padding-right:4px;font-size:10px!important}
+#cockpit .point-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:2px 0 3px}
+#cockpit .point-row .point-btn{padding:4px 3px!important;margin:0!important;font-size:10.5px!important;min-height:23px!important;white-space:nowrap;background:linear-gradient(180deg,#102233,#0a1622);color:#bfe6f7;border:1px solid rgba(90,190,230,.35)}
+#cockpit .point-row .point-btn.point-set{background:linear-gradient(180deg,#3a2b14,#22180a);color:#ffd08a;border-color:rgba(255,180,80,.7);box-shadow:0 0 10px rgba(255,160,50,.25)}
+#cockpit .point-row .point-btn.point-placing{background:linear-gradient(180deg,#5a2320,#331314);color:#fff0e8;border-color:#ff7c70;box-shadow:0 0 12px rgba(255,90,70,.55)}
+#mapCanvas.point-placing{cursor:crosshair}
+#cockpit #mapHint{font-size:10px;color:#ffd08a}
+#cockpit .points3d{position:absolute;inset:0;pointer-events:none;z-index:5}
+#cockpit .point-label3d{position:absolute;left:0;top:0;padding:2px 5px;border-radius:4px;background:rgba(20,12,3,.82);border:1px solid #ffb347;color:#ffe0a8;font:700 10px/1 'Share Tech Mono','Play',monospace;letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 8px rgba(255,170,60,.6);box-shadow:0 0 10px rgba(255,150,40,.3);will-change:transform;transition:opacity .15s}
+@media (max-width:1200px){
+  #cockpit .point-row{gap:3px}
+  #cockpit .point-row .point-btn{font-size:9.5px!important;min-height:21px!important;padding:3px 2px!important}
+  #cockpit .room-actions .btn{font-size:9.5px!important}
+}
+
+/* V3.3 compact rooms/points on small screens */
+@media (max-width:1200px),(max-height:780px){
+ #zoneHint{display:none}
+ #cockpit .mod-rooms .h2-tight{margin-top:4px!important}
+ #cockpit .mod-rooms .point-row{margin:1px 0 2px}
+ #cockpit .mod-rooms .room-actions .btn{min-height:22px!important;padding:3px 4px!important}
+}
+
+#cockpit .man-points{width:100%;margin-top:2px;padding-top:3px;border-top:1px dashed rgba(50,214,255,.16)}
+#cockpit .man-points-label{font:700 8.5px/1 'Share Tech Mono','Play',ui-monospace,monospace;letter-spacing:.12em;color:#ffb454;text-align:left;margin:0 0 2px;padding-left:2px}
+#cockpit .mod-manual .stick-wrap{gap:2px}
+
+#cockpit .mod-manual .lcars-hint{display:none}
+#cockpit .man-points{margin-top:1px;padding-top:2px}
+#cockpit .mod-manual .stick-wrap{gap:1px}

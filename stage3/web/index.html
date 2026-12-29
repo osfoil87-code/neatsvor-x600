@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульт пылесоса</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/assets/app.css">
 </head><body>
 <div id="cockpit">
@@ -9,7 +10,6 @@
   <div class="canopy-plate" aria-hidden="true"></div>
   <header class="topbar">
    <div class="brand-pill"><span class="lcars-elbow"></span><h1>ПУЛЬТ ПЫЛЕСОСА</h1><span class="bridge-tag">USS VACUUM · LCARS 47-01</span></div>
-   <button id="closeBtn" onclick="shutdownAll()" title="Остановить сервер и панель">✕ Закрыть сервер</button>
   </header>
 
   <!-- ЛЕВОЕ ОКНО: 2D-монитор на стекле -->
@@ -33,6 +33,7 @@
       <div class="ov3d-glow"></div>
       <div class="glass-viewscreen"></div>
       <div id="labels3d" class="labels3d"></div>
+      <div id="points3d" class="points3d" aria-hidden="true"></div>
       <div id="hudCallsign" class="hud-callsign" aria-hidden="true"><b>USS VACUUM</b><span>UNIT-01</span></div>
       <aside class="card3d glass3d" id="card3d">
        <div class="cardhead3d">
@@ -128,7 +129,7 @@
    <div class="status-row"><span class="sub">СВЯЗЬ</span><b class="status-val"><span id="dot" class="dot"></span> <span id="conn" class="sub">нет связи</span></b></div>
    <div class="status-row"><span class="sub">MAC</span><span class="sub" id="mac"></span></div>
    <h2 class="h2-tight">УПРАВЛЕНИЕ<span class="pod-leds" aria-hidden="true"><i></i><i></i><i></i></span></h2>
-   <button class="btn" onclick="cmd('start')">▶ Старт уборки</button>
+   <button class="btn" onclick="startHouseClean()" title="Полный цикл уборки по выбранному режиму">▶ Старт уборки</button>
    <div class="row"><button class="btn warn" onclick="cmd('pause')">⏸ Пауза</button><button class="btn err" onclick="cmd('stop')">⏹ Стоп</button></div>
    <button class="btn sec" onclick="cmd('dock')">⌂ На базу</button>
   </div>
@@ -137,8 +138,13 @@
   <div class="console-module mod-rooms">
    <h2>КОМНАТЫ<span class="pod-leds" aria-hidden="true"><i></i><i></i><i></i></span></h2>
    <div id="rooms" class="sub">карта не загружена</div>
-   <button class="btn" id="roomBtn" onclick="roomClean()" disabled style="margin-top:3px">🧹 Убрать выбранные</button>
-   <div class="sub room-tip">клик по комнате на карте (2D)</div>
+   <div class="seg" id="cleanModeSeg" style="grid-template-columns:1fr 1fr;margin:6px 0 4px">
+    <button class="btn active" id="cleanModeNormal" onclick="setCleanMode('normal')" aria-pressed="true" title="Обычная уборка">Обычная</button>
+    <button class="btn" id="cleanModeSquares" onclick="setCleanMode('squares')" aria-pressed="false" title="Квадратами 2×2 с перекрытием 15 см">Квадратами 2×2</button>
+   </div>
+   <div class="row room-actions">
+    <button class="btn" id="roomBtn" onclick="roomClean()" disabled title="Уборка выбранных комнат по выбранному режиму">🧹 Убрать</button>
+   </div>
    <h2 class="h2-tight">ЗАПРЕТНЫЕ ЗОНЫ<span class="pod-leds" aria-hidden="true"><i></i><i></i><i></i></span></h2>
    <div class="seg" style="grid-template-columns:1fr 1fr">
     <button class="btn" id="drawZone" onclick="setDraw('zone',this)">▭ Зона</button>
@@ -230,6 +236,14 @@
     </div>
     <div class="lcars-status" id="lcarsStatus">СИСТЕМА: ОЖИДАНИЕ</div>
     <div class="lcars-hint">Потяните стик · кнопки направлений · Стрелки / WASD</div>
+   </div>
+   <div class="man-points">
+    <div class="man-points-label">ТОЧКИ</div>
+    <div class="point-row" id="pointRow">
+     <button class="btn sec point-btn" data-point="1" onclick="pointClick(1,event)" oncontextmenu="pointClear(1,event)" title="Клик — поставить/ехать; Shift+клик — переставить; правый клик — удалить">Т1</button>
+     <button class="btn sec point-btn" data-point="2" onclick="pointClick(2,event)" oncontextmenu="pointClear(2,event)" title="Клик — поставить/ехать; Shift+клик — переставить; правый клик — удалить">Т2</button>
+     <button class="btn sec point-btn" data-point="3" onclick="pointClick(3,event)" oncontextmenu="pointClear(3,event)" title="Клик — поставить/ехать; Shift+клик — переставить; правый клик — удалить">Т3</button>
+    </div>
    </div>
   </div>
   <div class="dash-well" aria-hidden="true"></div>

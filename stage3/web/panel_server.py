@@ -272,16 +272,6 @@ def cmd():
 def state():
     return jsonify({k: STATE[k] for k in ("state", "battery", "online", "ts")})
 
-@app.route("/shutdown", methods=["POST"])
-def shutdown():
-    # stop the whole process (web panel + MQTT client) from the "Close" button
-    def _die():
-        time.sleep(0.3)
-        try: mqc.loop_stop(); mqc.disconnect()
-        except Exception: pass
-        os._exit(0)
-    threading.Thread(target=_die, daemon=True).start()
-    return jsonify(ok=True, msg="shutting down")
 
 @sock.route("/ws")
 def ws(ws):

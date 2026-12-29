@@ -504,7 +504,7 @@ function renderMap(m){
     clampView(view);
     viewReady=true;
   }
-  const hint=$('mapHint'); if(hint) hint.style.display='none';
+  const hint=$('mapHint'); if(hint && !pointPlaceMode) hint.style.display='none';
   updateMapStatus();
   requestDraw();
   if(!modeApplied && mapData){
@@ -516,6 +516,7 @@ function renderMap(m){
 }
 
 // ---- overlay drawing (each frame is cheap: cached layer transform + vector overlay) ----
+let points=[], pointPlaceMode=null, pointSig='';
 function drawScene(){
   const dpr=window.devicePixelRatio||1;
   const W=Math.max(1,Math.round(cw*dpr)), H=Math.max(1,Math.round(ch*dpr));
@@ -557,6 +558,14 @@ function drawScene(){
     ctx.fillStyle='#2fbf71'; ctx.fillRect(q[0]-5,q[1]-5,10,10);
     ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.strokeRect(q[0]-5,q[1]-5,10,10);
   }
+  for(const pt of points){
+    const q=P(pt.x,pt.y);
+    ctx.beginPath(); ctx.arc(q[0],q[1],6,0,Math.PI*2);
+    ctx.fillStyle=(pointPlaceMode===pt.id)?'#ff5c4d':'#ffb347'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='#fff5df'; ctx.stroke();
+    ctx.font='700 11px "Share Tech Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle='#fff3d0';
+    ctx.fillText('T'+pt.id,q[0],q[1]-11);
+  }
   if(mapData.robot){
     const q=P(mapData.robot.x,mapData.robot.y);
     ctx.beginPath(); ctx.arc(q[0],q[1],7,0,Math.PI*2); ctx.fillStyle='#2f6bff'; ctx.fill();
@@ -576,10 +585,31 @@ function drawScene(){
 function rectPts(a,b){return [[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]];}
 
 // ---- rooms UI ----
+let cleanMode='normal';
+function setCleanMode(m){
+  cleanMode=(m==='squares')?'squares':'normal';
+  const n=$('cleanModeNormal'), q=$('cleanModeSquares');
+  if(n){ n.classList.toggle('active',cleanMode==='normal'); n.setAttribute('aria-pressed',cleanMode==='normal'?'true':'false'); }
+  if(q){ q.classList.toggle('active',cleanMode==='squares'); q.setAttribute('aria-pressed',cleanMode==='squares'?'true':'false'); }
+}
+async function startHouseClean(){
+  log('house_clean '+cleanMode);
+  try{
+    const j=await post({action:'house_clean',mode:cleanMode});
+    if(j.ok && cleanMode==='squares'){
+      const job=j.sent&&j.sent.job;
+      log('ok house 2x2: '+JSON.stringify(job?{rooms:job.rooms,total:job.total,size:job.size_m,overlap:job.overlap_m}:j.sent));
+    } else log((j.ok?'ok ':'ERR ')+'house_clean '+JSON.stringify(j.sent||j.error));
+  }catch(_){ log('ERR house_clean'); }
+}
 function renderRooms(rooms){
-  const el=$('rooms'); if(!rooms||!rooms.length){el.textContent='нет комнат в карте';return;}
+  const el=$('rooms');
+  if(!rooms||!rooms.length){el.textContent='нет комнат в карте'; $('roomBtn').disabled=true; return;}
   el.innerHTML=''; rooms.forEach(r=>{
-    const b=document.createElement('button'); b.className='btn'+(selRooms.has(r.id)?' ':' sec'); b.style.margin='4px 0';b.style.padding='8px';b.style.fontSize='13px';
+    const b=document.createElement('button');
+    b.className='btn'+(selRooms.has(r.id)?'':' sec');
+    b.style.margin='4px 0';b.style.padding='8px';b.style.fontSize='13px';
+    b.title=selRooms.has(r.id)?'Нажмите, чтобы убрать из выбора':'Нажмите, чтобы выбрать комнату';
     b.textContent=(selRooms.has(r.id)?'☑ ':'☐ ')+(r.name||('комната '+r.id))+' (#'+r.id+')';
     b.onclick=()=>toggleRoom(r.id); el.appendChild(b);
   });
@@ -592,10 +622,85 @@ function toggleRoom(id){
 }
 async function roomClean(){
   const ids=[...selRooms]; if(!ids.length)return;
+  if(cleanMode==='squares'){
+    log('room_clean 2x2 '+ids.join(','));
+    try{
+      const j=await post({action:'room_clean',mode:'squares',rooms:ids});
+      if(j.ok){ const job=j.sent&&j.sent.job; log('ok 2x2: '+JSON.stringify(job?{rooms:job.rooms,total:job.total,size:job.size_m,overlap:job.overlap_m}:j.sent)); }
+      else log('ERR '+JSON.stringify(j.error||j));
+    }catch(_){ log('ERR room_clean 2x2'); }
+    return;
+  }
   log('room_clean '+ids.join(','));
   const j=await post({action:'room_clean',rooms:ids});
   log((j.ok?'ok ':'ERR ')+JSON.stringify(j.sent||j.error));
 }
+// ---- точки (3 слота): клик — поставить/ехать, Shift+клик — переставить, правый клик — удалить ----
+function pointById(id){ return points.find(p=>p.id===id)||null; }
+async function loadPoints(){
+  try{ const r=await fetch('/points'); const j=await r.json(); if(j&&Array.isArray(j.points)){ points=j.points; renderPoints(); } }catch(_){}
+}
+function renderPoints(){
+  document.querySelectorAll('.point-btn').forEach(b=>{
+    const id=+b.dataset.point, p=pointById(id), active=!!p;
+    b.classList.toggle('sec',!active);
+    b.classList.toggle('point-set',active);
+    b.classList.toggle('point-placing',pointPlaceMode===id);
+    b.textContent='Т'+id+(active?' ✈':'');
+    b.title=active
+      ? ('Точка '+id+': '+p.x.toFixed(1)+', '+p.y.toFixed(1)+' — клик: ехать; Shift+клик: переставить; правый клик: удалить')
+      : ('Точка '+id+' не задана — клик, затем кликните по карте');
+  });
+  pointSig='';
+  requestDraw();
+}
+function startPointPlacement(id){
+  if(!mapData){ log('ERR map not loaded'); return; }
+  if(mapMode!=='2d') setMapMode('2d');
+  pointPlaceMode=id;
+  if(typeof drawMode!=='undefined' && drawMode){ try{ setDraw(null); }catch(_){} }
+  cvEl.classList.add('point-placing');
+  const h=$('mapHint'); if(h){ h.textContent='Кликните по карте — точка '+id+' (Esc — отмена)'; h.style.display='block'; }
+  renderPoints();
+}
+function cancelPointPlacement(){
+  pointPlaceMode=null; cvEl.classList.remove('point-placing');
+  const h=$('mapHint'); if(h) h.style.display='none';
+  renderPoints();
+}
+async function placePoint(id,mp){
+  const x=Math.max(0,Math.min(mapData.w,mp[0])), y=Math.max(0,Math.min(mapData.h,mp[1]));
+  pointPlaceMode=null; cvEl.classList.remove('point-placing');
+  const h=$('mapHint'); if(h) h.style.display='none';
+  log('point_set T'+id+' '+x.toFixed(1)+','+y.toFixed(1));
+  try{
+    const j=await post({action:'points_set',id,x,y});
+    if(j.ok){ if(Array.isArray(j.sent)) points=j.sent; log('ok point T'+id); }
+    else log('ERR '+JSON.stringify(j.error||j));
+  }catch(_){ log('ERR points_set'); }
+  renderPoints();
+}
+async function pointClick(id,ev){
+  if(ev && ev.shiftKey){ startPointPlacement(id); return; }
+  const p=pointById(id);
+  if(!p){ startPointPlacement(id); return; }
+  try{
+    const j=await post({action:'point_go',id});
+    if(j.ok) log('point_go T'+id+' started'); else log('ERR '+JSON.stringify(j.error||j));
+  }catch(_){ log('ERR point_go'); }
+  renderPoints();
+}
+async function pointClear(id,ev){
+  if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+  try{
+    const j=await post({action:'point_clear',id});
+    if(j.ok){ if(Array.isArray(j.sent)) points=j.sent; log('point_clear T'+id); }
+  }catch(_){}
+  if(pointPlaceMode===id) cancelPointPlacement(); else renderPoints();
+  return false;
+}
+window.addEventListener('keydown',e=>{ if(e.code==='Escape' && pointPlaceMode){ cancelPointPlacement(); } });
+loadPoints();
 function syncTiltUI(){
   const deg=Math.round((view.tilt||0)*180/Math.PI);
   const r=$('tiltRange'); if(r && document.activeElement!==r) r.value=deg;
@@ -759,8 +864,8 @@ function endPointer(e,isCancel){
     const st=dragState; dragState=null; cvEl.classList.remove('dragging');
     if(st.mode==='pan' && !st.moved && !isCancel && !drawMode){
       const [sx,sy]=relXY(e);
-      const id=sampleRoomAtScreen(sx,sy);
-      if(id>0){toggleRoom(id);}
+      if(pointPlaceMode){ placePoint(pointPlaceMode, toMap(sx,sy)); }
+      else { const id=sampleRoomAtScreen(sx,sy); if(id>0){toggleRoom(id);} }
     } else if(st.mode==='draw' && dragStart && dragNow && !isCancel){
       if(drawMode==='zone'){
         const a=dragStart,b=dragNow;
@@ -1128,6 +1233,28 @@ function updateLabels3D(){
     lb.el.style.opacity=(vis && mapLabelAlpha>0.001)?String(mapLabelAlpha):'0';
     if(vis) lb.el.style.transform='translate('+((v.x*.5+.5)*W).toFixed(1)+'px,'+((-v.y*.5+.5)*H).toFixed(1)+'px) translate(-50%,-50%)';
   }
+  updatePoints3D();
+}
+function updatePoints3D(){
+  if(!three||!three.projVec||!mapData) return;
+  const el=$('points3d'); if(!el) return;
+  const sig=points.map(p=>p.id+':'+p.x.toFixed(1)+':'+p.y.toFixed(1)).join('|');
+  if(sig!==pointSig){
+    pointSig=sig; el.innerHTML='';
+    for(const pt of points){
+      const [wx,wz]=cellToWorld3D(pt.x,pt.y);
+      const d=document.createElement('div'); d.className='point-label3d'; d.textContent='Т'+pt.id;
+      el.appendChild(d); pt._el=d; pt._wx=wx; pt._wz=wz;
+    }
+  }
+  const [W,H]=size3D(); const v=three.projVec;
+  for(const pt of points){
+    if(!pt._el) continue;
+    v.set(pt._wx,0.18,pt._wz).project(three.camera);
+    const vis=v.z>-1 && v.z<1 && v.x>-1.08 && v.x<1.08 && v.y>-1.08 && v.y<1.08;
+    pt._el.style.opacity=(vis && mapLabelAlpha>0.001)?String(Math.max(0.55,mapLabelAlpha)):'0';
+    if(vis) pt._el.style.transform='translate('+((v.x*.5+.5)*W).toFixed(1)+'px,'+((-v.y*.5+.5)*H).toFixed(1)+'px) translate(-50%,-50%)';
+  }
 }
 
 // ---- тактический 2D-монитор: 2D-карта, синхронная с камерой 3D-диорамы ----
@@ -1176,6 +1303,7 @@ function drawTactical2D(){
   if(mapData.forbidden) for(const pg of mapData.forbidden) poly(pg,'rgba(255,92,77,.22)','#ff6b5e');
   if(mapData.walls) for(const l of mapData.walls) line(l,'#ffb347');
   if(mapData.charger){const q=P(mapData.charger.x,mapData.charger.y);ctx.fillStyle='#37f5c4';ctx.fillRect(q[0]-2.5,q[1]-2.5,5,5);}
+  for(const pt of points){ const q=P(pt.x,pt.y); ctx.beginPath(); ctx.arc(q[0],q[1],2.4,0,Math.PI*2); ctx.fillStyle='#ffb347'; ctx.fill(); ctx.lineWidth=.8; ctx.strokeStyle='#fff3d0'; ctx.stroke(); }
   if(mapData.robot){
     const q=P(mapData.robot.x,mapData.robot.y);
     ctx.beginPath(); ctx.arc(q[0],q[1],3.2,0,Math.PI*2); ctx.fillStyle='#32d6ff'; ctx.fill();
@@ -1560,18 +1688,11 @@ $('v3d-settingsBtn').onclick=()=>{
 };
 
 // ---- websocket ----
-let ws, closing=false;
-async function shutdownAll(){
-  if(!confirm('Остановить сервер и закрыть панель?'))return;
-  closing=true;
-  try{await fetch('/shutdown',{method:'POST'});}catch(e){}
-  if(ws){try{ws.close();}catch(e){}}
-  document.body.innerHTML='<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:8px"><div style="font-size:20px;color:#e7e9ee">Сервер остановлен</div><div class="sub">Эту вкладку можно закрыть.</div></div>';
-}
+let ws;
 function connect(){
   ws=new WebSocket('ws://'+location.host+'/ws');
   ws.onopen=()=>{ log('канал связи установлен'); };
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state')applyState(m);else if(m.type==='map')renderMap(m);};
-  ws.onclose=()=>{if(closing)return;log('канал связи потерян — переподключение');$('dot').className='dot';$('conn').textContent='переподключение…';setTimeout(connect,1500);};
+  ws.onclose=()=>{log('канал связи потерян — переподключение');$('dot').className='dot';$('conn').textContent='переподключение…';setTimeout(connect,1500);};
 }
 connect();
