@@ -151,6 +151,27 @@ func (p *Panel) StartPointGo(id int) error {
 	if st == "Working" {
 		return errors.New("robot is cleaning; pause or stop first")
 	}
+	// If we already know a real (non-seed) robot pose and it is at the target,
+	// do not send GotoPoint/TargetClean at all: the robot is already there.
+	if m, ts := p.getLatestMap(); m != nil && m.Robot != nil && ts > 0 {
+		cellM := float64(m.Res) / 100.0
+		if cellM <= 0 {
+			cellM = 0.05
+		}
+		if dist := math.Hypot(pt.X-m.Robot.X, pt.Y-m.Robot.Y) * cellM; dist <= 0.12 {
+			now := time.Now().Unix()
+			msg := fmt.Sprintf("already at point (%.2f m)", dist)
+			p.motionMu.Lock()
+			p.motionJob = &MotionJob{
+				ID: id, TargetX: pt.X, TargetY: pt.Y,
+				Status: "done", Message: msg, DistM: dist, Native: true,
+				StartedAt: now, UpdatedAt: now,
+			}
+			p.motionMu.Unlock()
+			p.logger.Printf("[point-go] T%d %s", id, msg)
+			return nil
+		}
+	}
 	cellX := int(math.Round(pt.X))
 	cellY := int(math.Round(pt.Y))
 	if cellX < 0 || cellY < 0 {
@@ -190,10 +211,26 @@ func (p *Panel) StartPointGo(id int) error {
 	return nil
 }
 
+// markRobotStandby updates the cached state right after we send Stop: bvclient
+// may keep reporting the last "Working" state topic for a while after standby.
+func (p *Panel) markRobotStandby() {
+	p.stateMu.Lock()
+	changed := false
+	if p.state == "Working" || p.state == "" {
+		p.state = "Standby"
+		changed = true
+	}
+	p.stateMu.Unlock()
+	if changed {
+		p.broadcastState()
+	}
+}
+
 func (p *Panel) finishPointGo(cancel chan struct{}, status, msg string, dist float64, sendStop bool) {
 	if sendStop {
 		p.publishBase(1, 0, false) // stop TargetClean/navigation; robot stays at current pose
 		p.publishBase(9, 0, false) // fan off
+		p.markRobotStandby()
 	}
 	p.motionMu.Lock()
 	if p.motionCancel == cancel {
@@ -221,6 +258,9 @@ func (p *Panel) runNativePointGo(pt Point, cancel chan struct{}) {
 	var lastDist float64 = -1
 	nearStable := 0
 	startedWorking := false
+	startPoseSet := false
+	var startX, startY, startDist float64
+	var moved float64
 	for {
 		select {
 		case <-cancel:
@@ -254,6 +294,20 @@ func (p *Panel) runNativePointGo(pt Point, cancel chan struct{}) {
 				cellM = 0.05
 			}
 			dist := math.Hypot(pt.X-m.Robot.X, pt.Y-m.Robot.Y) * cellM
+			if !startPoseSet {
+				startPoseSet = true
+				startX, startY, startDist = m.Robot.X, m.Robot.Y, dist
+				// Robot is already at the point when the first real pose arrives:
+				// stop the freshly started TargetClean before it drives away.
+				if dist <= 0.12 {
+					p.finishPointGo(cancel, "done", fmt.Sprintf("already at point (%.2f m)", dist), dist, true)
+					return
+				}
+			}
+			md := math.Hypot(m.Robot.X-startX, m.Robot.Y-startY) * cellM
+			if md > moved {
+				moved = md
+			}
 			p.motionMu.Lock()
 			if p.motionJob != nil && p.motionJob.Status == "running" {
 				p.motionJob.DistM = dist
@@ -270,7 +324,11 @@ func (p *Panel) runNativePointGo(pt Point, cancel chan struct{}) {
 				p.finishPointGo(cancel, "done", fmt.Sprintf("arrived and stopped at point (%.2f m)", dist), dist, true)
 				return
 			}
-			if dist <= 0.45 {
+			// Near-target stable fallback only after the robot actually approached
+			// the point (startDist-dist) or moved away from its start pose; this
+			// prevents an immediate false stop on the initial/pre-move pose.
+			approached := startDist-dist >= 0.05 || moved >= 0.15
+			if dist <= 0.30 && approached {
 				if lastDist >= 0 && math.Abs(dist-lastDist) < 0.015 {
 					nearStable++
 				} else if dist > lastDist+0.02 {
@@ -312,6 +370,7 @@ func (p *Panel) StopPointGo() {
 	// Stop native navigation/cleaning; safe if the robot is already idle.
 	p.publishBase(1, 0, false)
 	p.publishBase(9, 0, false)
+	p.markRobotStandby()
 }
 
 func sleepCancel(ms int, cancel chan struct{}) bool {
