@@ -432,7 +432,11 @@ func (p *Panel) handleCmd(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, 400, "bad manual action")
 			return
 		}
-		writeOK(w, p.publishBase(12, code, false))
+		sent := p.publishBase(12, code, false)
+		if code == 6 { // exit manual mode -> robot returns to standby idle
+			p.markRobotStandby()
+		}
+		writeOK(w, sent)
 	case "house_clean":
 		mode, _ := d["mode"].(string)
 		if mode == "squares" {
